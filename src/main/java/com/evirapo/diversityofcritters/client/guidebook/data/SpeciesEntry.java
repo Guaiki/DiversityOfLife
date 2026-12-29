@@ -11,15 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * One animal's guidebook entry, read from {@code assets/<ns>/guidebook/animals/<id>.json}. The name
- * comes from the entity's own translation and the fact from {@code guidebook.<ns>.fact.<id>}.
- */
 public record SpeciesEntry(String id, ResourceLocation entity, ResourceLocation background,
                            String scientificName, String genus, String family, List<String> tags,
                            ConservationTier realStatus, ResourceLocation dietTag, List<EnrichmentEntry> enrichment) {
 
-    /** An enrichment icon: the item drawn and what its tooltip says the animal does with it. */
     public record EnrichmentEntry(ResourceLocation item, String tooltipKey) {
     }
 
@@ -53,7 +48,6 @@ public record SpeciesEntry(String id, ResourceLocation entity, ResourceLocation 
         return location;
     }
 
-    /** Entity id as a plain string, the key used by discoveries and conservation status. */
     public String entityId() {
         return this.entity.toString();
     }

@@ -33,10 +33,6 @@ public class FindCryingBabyGoal extends Goal {
             return false;
         }
 
-        // Una sola consulta, con el radio del VINCULO y no el de busqueda del goal, y sin filtrar por
-        // isCrying: mi propia cria puede estar bien alimentada y en ese caso no llora, pero sigue
-        // ocupando mi plaza. Que los dos lados usen CAREGIVER_RANGE es lo que evita la banda de
-        // distancias en la que la madre se cree libre y acaba con dos crias.
         List<DiverseCritter> newborns = parent.level().getEntitiesOfClass(
                 DiverseCritter.class,
                 parent.getBoundingBox().inflate(DiverseCritter.CAREGIVER_RANGE),
@@ -56,10 +52,6 @@ public class FindCryingBabyGoal extends Goal {
             }
         }
 
-        // La propia cria manda sobre cualquier huerfano: relevar a otra es un extra, alimentar a la
-        // tuya es la obligacion. Y un huerfano solo se considera dentro de searchRange, para que el
-        // goal no camine mas lejos de lo que caminaba antes: el radio grande sirve para contar la
-        // plaza, no para elegir destino.
         this.targetBaby = ownCryingChild != null ? ownCryingChild
                 : (hasWard ? null : cryingOrphan);
         return this.targetBaby != null;
@@ -70,9 +62,6 @@ public class FindCryingBabyGoal extends Goal {
         if (targetBaby == null || !targetBaby.isAlive() || !targetBaby.isCrying()) return false;
         if (this.feedTimer >= FEEDING_DURATION + 10) return false;
 
-        // Si otra hembra lo adopto mientras yo iba de camino, dejo de ir. No hay reserva sobre el
-        // huerfano a proposito: la primera que lo amamanta lo vincula y esta comprobacion hace que la
-        // segunda lo suelte. Sin ella acabarian las dos plantadas encima del mismo bebe.
         UUID caregiver = targetBaby.getCaregiver();
         return caregiver == null || parent.getUUID().equals(caregiver);
     }
@@ -114,9 +103,6 @@ public class FindCryingBabyGoal extends Goal {
     }
 
     private void performNursing() {
-        // Si era huerfano, amamantarlo lo adopta: el vinculo es permanente y sustituye al anterior. No
-        // hace falta comprobar si ya era mio, porque reasignar el mismo UUID no cambia nada y ademas
-        // refresca el contador de ausencia, que es justo lo que toca al haber estado pegados.
         targetBaby.setCaregiver(parent.getUUID());
 
         targetBaby.setHunger(targetBaby.maxHunger());

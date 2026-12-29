@@ -8,20 +8,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * Small item icons in a box that is too small for the whole list: as many as fit, paged by the mouse
- * wheel over the box and on their own every few seconds while the mouse is elsewhere. Positions are
- * in book space; the page passes the book's corner when drawing.
- */
 public class IconGrid {
 
-    /** One icon; a null tooltip shows the item's own name. */
     public record Icon(ItemStack stack, @Nullable Component tooltip) {
     }
 
     private static final int CELL = 12;
     private static final float ITEM_SCALE = 11 / 16.0F;
-    /** 5 seconds. */
     static final int AUTO_PAGE_TICKS = 100;
 
     private final int x, y, w, h;
@@ -62,7 +55,6 @@ public class IconGrid {
                 this.hovered = this.icons.get(i);
             }
         }
-        // Page marks under the box: one short dash per page, the current one darker.
         int pages = pages();
         if (pages > 1) {
             int markW = 3, gap = 2, total = pages * markW + (pages - 1) * gap;
@@ -74,7 +66,6 @@ public class IconGrid {
         }
     }
 
-    /** Tooltip of the icon under the mouse, drawn last so it sits over everything. */
     public void renderTooltip(GuiGraphics g, Font font, int mouseX, int mouseY) {
         if (this.hovered == null) return;
         if (this.hovered.tooltip() != null) {

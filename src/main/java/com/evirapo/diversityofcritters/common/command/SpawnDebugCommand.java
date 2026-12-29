@@ -34,12 +34,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * {@code /doc_spawn} - diagnostic tool for the spawn system.
- *
- * It answers the two questions that come up while balancing this: "how is each species doing?"
- * and "why is nothing appearing here?".
- */
 public class SpawnDebugCommand {
 
     private static final SuggestionProvider<CommandSourceStack> SPECIES_SUGGESTIONS =
@@ -63,7 +57,9 @@ public class SpawnDebugCommand {
                                         .executes(ctx -> here(ctx.getSource(), requireSpecies(ctx), true)))))
 
                 .then(Commands.literal("set")
-                        // --- global settings ---
+                        // -----------------------------------------------------------------------
+                        // global settings
+                        // -----------------------------------------------------------------------
                         .then(Commands.literal("basePopulation")
                                 .then(Commands.argument("value", IntegerArgumentType.integer(1, 1000))
                                         .executes(ctx -> apply(ctx.getSource(), "basePopulation",
@@ -105,10 +101,13 @@ public class SpawnDebugCommand {
                                         .executes(ctx -> apply(ctx.getSource(), "releasedCanDespawn",
                                                 DOCServerConfig.RELEASED_CAN_DESPAWN,
                                                 BoolArgumentType.getBool(ctx, "value")))))
-                        // --- per-species settings ---
+                        // -----------------------------------------------------------------------
+                        // per-species settings
+                        // -----------------------------------------------------------------------
                         .then(speciesSetNode(DOCSpecies.CIVET))
                         .then(speciesSetNode(DOCSpecies.SIFAKA))
-                        .then(speciesSetNode(DOCSpecies.SQUIRREL)))
+                        .then(speciesSetNode(DOCSpecies.SQUIRREL))
+                        .then(speciesSetNode(DOCSpecies.BEAR_CUSCUS)))
 
                 .then(Commands.literal("max")
                         .then(Commands.argument("species", StringArgumentType.word())
@@ -153,15 +152,14 @@ public class SpawnDebugCommand {
         );
     }
 
-    // ==============================
-    //       CONFIG EDITING
-    // ==============================
+    // -----------------------------------------------------------------------
+    // CONFIG EDITING
+    // -----------------------------------------------------------------------
 
     private static final SuggestionProvider<CommandSourceStack> SKY_SUGGESTIONS =
             (ctx, builder) -> SharedSuggestionProvider.suggest(
                     java.util.Arrays.stream(SkyAccess.values()).map(Enum::name).toList(), builder);
 
-    /** The {@code /doc_spawn set <species> <key> <value>} branch. */
     private static LiteralArgumentBuilder<CommandSourceStack> speciesSetNode(DOCSpecies species) {
         SpeciesSpawnSettings cfg = DOCServerConfig.settings(species.key());
         String prefix = species.key() + ".";
@@ -202,7 +200,6 @@ public class SpawnDebugCommand {
                                         requireSkyAccess(ctx)))));
     }
 
-    /** The {@code /doc_spawn set weights <event> <value>} branch, one literal per event. */
     private static LiteralArgumentBuilder<CommandSourceStack> weightsSetNode() {
         LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal("weights");
 
@@ -219,12 +216,6 @@ public class SpawnDebugCommand {
         return node;
     }
 
-    /**
-     * Writes the value, persists it and reports the change.
-     *
-     * Refuses the change when the config is not loaded yet: SERVER configs do not exist until a
-     * world is open, and {@code ConfigValue.set()} would blow up.
-     */
     private static <T> int apply(CommandSourceStack source, String label,
                                  ForgeConfigSpec.ConfigValue<T> configValue, T value) {
         if (!DOCServerConfig.isLoaded()) {
@@ -241,7 +232,8 @@ public class SpawnDebugCommand {
 
         if (SpawnRuleEngine.hasChanceOverride(DOCSpecies.CIVET)
                 || SpawnRuleEngine.hasChanceOverride(DOCSpecies.SIFAKA)
-                || SpawnRuleEngine.hasChanceOverride(DOCSpecies.SQUIRREL)) {
+                || SpawnRuleEngine.hasChanceOverride(DOCSpecies.SQUIRREL)
+                || SpawnRuleEngine.hasChanceOverride(DOCSpecies.BEAR_CUSCUS)) {
             send(source, "  §6Heads up: a chance override is active and takes priority over the config.");
         }
 
@@ -260,11 +252,10 @@ public class SpawnDebugCommand {
     private static final DynamicCommandExceptionType UNKNOWN_SKY_ACCESS = new DynamicCommandExceptionType(
             value -> Component.literal("Invalid skyAccess: " + value + ". Valid: NONE, REQUIRED, FORBIDDEN"));
 
-    // ==============================
-    //       SUBCOMMANDS
-    // ==============================
+    // -----------------------------------------------------------------------
+    // SUBCOMMANDS
+    // -----------------------------------------------------------------------
 
-    /** Global summary: state, population and chance for every species. */
     private static int summary(CommandSourceStack source) {
         DOCServerConfig.Globals globals = DOCServerConfig.globals();
         PopulationSettings population = DOCServerConfig.population();
@@ -311,13 +302,6 @@ public class SpawnDebugCommand {
         return 1;
     }
 
-    /**
-     * Spawn and release status at the player's position.
-     *
-     * By default it shows only what matters to whoever is playing: whether it appears here, at what
-     * chance, how big the wild population is and what it does to the chance. The filter-by-filter
-     * breakdown sits behind {@code details}, because that is debugging information.
-     */
     private static int here(CommandSourceStack source, @Nullable DOCSpecies only, boolean detailed) {
         ServerLevel level = source.getLevel();
         Vec3 position = source.getPosition();
@@ -362,13 +346,6 @@ public class SpawnDebugCommand {
         return 1;
     }
 
-    /**
-     * Sets the species to maximum output: chance at 100% and the population at its cap.
-     *
-     * The other filters (biome, height, light, ground, density) still apply. Skipping them would
-     * make the animal appear in biomes that are not its own, which is exactly what we do not want
-     * to test.
-     */
     private static int max(CommandSourceStack source, DOCSpecies species) {
         SpawnRuleEngine.setChanceOverride(species, 1.0D);
 
@@ -388,10 +365,6 @@ public class SpawnDebugCommand {
         return 1;
     }
 
-    /**
-     * Sets the population directly. It exists to test the floor, extinction and the endangered
-     * warning without having to kill a dozen animals by hand.
-     */
     private static int population(CommandSourceStack source, DOCSpecies species, int requested) {
         MinecraftServer server = source.getServer();
         if (server == null) return 0;
@@ -406,7 +379,6 @@ public class SpawnDebugCommand {
         return 1;
     }
 
-    /** Temporary override of the final chance, or {@code clear} to remove it. */
     private static int chance(CommandSourceStack source, DOCSpecies species, double value) {
         SpawnRuleEngine.setChanceOverride(species, value);
 
@@ -423,7 +395,6 @@ public class SpawnDebugCommand {
         return 1;
     }
 
-    /** Dumps the buffer of the most recent real spawn attempts. */
     private static int why(CommandSourceStack source, DOCSpecies species) {
         if (!SpawnRuleEngine.isTracing(species)) {
             source.sendFailure(Component.literal(
@@ -479,12 +450,12 @@ public class SpawnDebugCommand {
         return 1;
     }
 
-    // ==============================
-    //       HELPERS
-    // ==============================
+    // -----------------------------------------------------------------------
+    // HELPERS
+    // -----------------------------------------------------------------------
 
     private static final DynamicCommandExceptionType UNKNOWN_SPECIES = new DynamicCommandExceptionType(
-            key -> Component.literal("Unknown species: " + key + ". Valid: civet, sifaka, squirrel"));
+            key -> Component.literal("Unknown species: " + key + ". Valid: civet, sifaka, squirrel, bear_cuscus"));
 
     private static DOCSpecies requireSpecies(CommandContext<CommandSourceStack> ctx)
             throws CommandSyntaxException {

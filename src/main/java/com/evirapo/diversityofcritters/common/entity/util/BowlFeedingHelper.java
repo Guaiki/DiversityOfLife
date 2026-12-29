@@ -17,15 +17,6 @@ import net.minecraft.world.phys.AABB;
 
 public class BowlFeedingHelper {
 
-    /**
-     * Si el critter llega al bowl para comer o beber.
-     *
-     * <p>El alcance sale de dónde puede pararse la navegación: la ruta acaba en la casilla de al lado
-     * (centro a 0.5 del bowl) y vanilla da ese último punto por alcanzado a {@code 0.75 - ancho/2} de
-     * su centro (a {@code ancho/2} si mide más de 0.75). Con un margen fijo de 0.32 alrededor del
-     * cuerpo, una cría juvenil (la mitad de ancha que un adulto) se paraba a 0.725 del bowl con 0.70 de
-     * alcance: el camino ya había acabado, no tocaba el bowl, y se moría de hambre al lado.
-     */
     public static boolean isWithinReach(DiverseCritter critter, BlockPos bowlPos) {
         double width = critter.getBbWidth();
         double waypointSlack = width > 0.75D ? width / 2.0D : 0.75D - width / 2.0D;
@@ -110,10 +101,8 @@ public class BowlFeedingHelper {
         return false;
     }
 
-    /** What one corpse meal heals, the same as the raw meats a bowl holds (about one heart). */
     private static final float CORPSE_MEAL_HEAL = 2.0F;
 
-    /** One portion of a corpse: any meat eater may feed, not only the hunter. */
     private static boolean eatFromCorpse(DiverseCritter critter, Level level, BlockPos pos) {
         if (!critter.getDietConfig().acceptsMeat) return false;
         if (!(level.getBlockEntity(pos) instanceof CorpseBlockEntity corpse)) return false;
@@ -167,7 +156,6 @@ public class BowlFeedingHelper {
         }
         return true;
     }
-
 
     private static void consumeOneWaterContainer(BowlBlockEntity bowlBe, Level level, BlockPos pos) {
         Container inv = bowlBe.getInventory();

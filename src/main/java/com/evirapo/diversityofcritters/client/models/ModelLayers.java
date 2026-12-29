@@ -17,4 +17,6 @@ public class ModelLayers {
     public static final ModelLayerLocation SIFAKA_LAYER = new ModelLayerLocation(new ResourceLocation(DiversityOfCritters.MODID, "sifaka"), "main");
     public static final ModelLayerLocation SIFAKA_BABY_LAYER = new ModelLayerLocation(new ResourceLocation(DiversityOfCritters.MODID, "baby_sifaka"), "main");
 
+    public static final ModelLayerLocation BEAR_CUSCUS_LAYER = new ModelLayerLocation(new ResourceLocation(DiversityOfCritters.MODID, "bear_cuscus"), "main");
+
 }

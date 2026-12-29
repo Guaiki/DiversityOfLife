@@ -26,10 +26,6 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-/**
- * The guidebook: a stack of {@link BookPage}s drawn over the client's two-page textures. Opening a
- * section pushes a page, "Back" pops it, Escape closes the book.
- */
 public class GuidebookScreen extends Screen {
 
     private static final int LEAF_STRIPS = 48;
@@ -38,7 +34,6 @@ public class GuidebookScreen extends Screen {
     private final Deque<BookPage> pages = new ArrayDeque<>();
     private int left, top;
     @Nullable private PageTurn turn;
-    /** The widgets of the page showing now, and of the page that showed before the last turn. */
     private List<Renderable> widgets = new ArrayList<>(), fromWidgets = List.of();
     private final PageSnapshot fromShot = new PageSnapshot(), toShot = new PageSnapshot();
     private boolean captured;
@@ -81,7 +76,6 @@ public class GuidebookScreen extends Screen {
         rebuildWidgets();
     }
 
-    /** True while a page is being turned: widgets are hidden and clicks are ignored. */
     private boolean turning() {
         if (this.turn != null && this.turn.done(Util.getMillis())) this.turn = null;
         return this.turn != null;
@@ -91,7 +85,6 @@ public class GuidebookScreen extends Screen {
     protected void init() {
         this.widgets = new ArrayList<>();
         this.left = (this.width - BookLayout.WIDTH) / 2;
-        // A window shorter than the book keeps the top in view; the bottom is what gets cut.
         this.top = Math.max(0, (this.height - BookLayout.HEIGHT) / 2);
         if (this.pages.size() > 1) {
             addPageWidget(new BookButton(this.left + BookLayout.LEFT_PAGE_X0, this.top + BookLayout.PAGE_TOP, 34, 11,
@@ -100,7 +93,6 @@ public class GuidebookScreen extends Screen {
         page().init(this, this.left, this.top);
     }
 
-    /** Lets pages add widgets without the protected method. */
     public <T extends GuiEventListener & Renderable & NarratableEntry> T addPageWidget(T widget) {
         this.widgets.add(widget);
         return addRenderableWidget(widget);
@@ -127,12 +119,6 @@ public class GuidebookScreen extends Screen {
         page().renderOverlay(g, mouseX, mouseY, partialTick, this.left, this.top);
     }
 
-    /**
-     * Turning forward, the left half still shows the old page and the right half already shows the
-     * new one; the leaf (old right half on its front, new left half on its back) swings over from
-     * right to left. Back is the mirror image. Both pages are snapshotted whole on the first frame,
-     * so the leaf carries their text, icons and buttons too.
-     */
     private void renderTurn(GuiGraphics g, PageTurn turn, float partialTick) {
         BookPage from = turn.from() != null ? turn.from() : page(), to = page();
         if (!this.captured) {
@@ -150,7 +136,6 @@ public class GuidebookScreen extends Screen {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableDepthTest();
-        // The leaf's winding flips as it crosses the spine.
         RenderSystem.disableCull();
         int x0 = this.left, xs = this.left + BookLayout.SPINE_X, x1 = this.left + BookLayout.WIDTH;
         int y0 = this.top, y1 = this.top + BookLayout.HEIGHT;
@@ -168,7 +153,6 @@ public class GuidebookScreen extends Screen {
         for (Renderable widget : pageWidgets) widget.render(g, -1, -1, partialTick);
     }
 
-    /** One half of a snapshot, lying flat where it was drawn. */
     private static void flat(Matrix4f m, PageSnapshot shot, int x0, int x1, int y0, int y1) {
         RenderSystem.setShader(GameRenderer::getPositionColorTexShader);
         RenderSystem.setShaderTexture(0, shot.textureId());
@@ -181,14 +165,8 @@ public class GuidebookScreen extends Screen {
         BufferUploader.drawWithShader(b.end());
     }
 
-    /**
-     * The leaf as thin vertical strips, each edge placed by the perspective in {@link PageTurn}: the
-     * hinge stays on the spine, the outer edge lifts towards the viewer. It dims as it stands up and
-     * a little more towards the spine, where it curves out of the gutter.
-     */
     private void leaf(Matrix4f m, PageSnapshot face, float angle) {
         float sin = (float) Math.sin(angle), cos = (float) Math.cos(angle);
-        // Which half of the face page the leaf shows: the one on its side of the spine.
         float side = cos >= 0 ? 1.0F : -1.0F;
         float spineX = this.left + BookLayout.SPINE_X, midY = this.top + BookLayout.HEIGHT / 2.0F;
         float halfH = BookLayout.HEIGHT / 2.0F, half = BookLayout.SPINE_X;
@@ -221,10 +199,6 @@ public class GuidebookScreen extends Screen {
         BufferUploader.drawWithShader(b.end());
     }
 
-    /**
-     * Soft shadows on the flat pages while the leaf is raised: one cast just past its outer edge,
-     * and one in the gutter of the page it is swinging towards or away from.
-     */
     private void shadows(Matrix4f m, float angle) {
         float sin = (float) Math.sin(angle), cos = (float) Math.cos(angle);
         if (sin <= 0.01F) return;
@@ -241,7 +215,6 @@ public class GuidebookScreen extends Screen {
         gradient(m, spineX, gutterEnd, y0, y1, 0.3F * sin, 0.0F);
     }
 
-    /** A black band from {@code xa} (alpha {@code aa}) to {@code xb} (alpha {@code ab}). */
     private static void gradient(Matrix4f m, float xa, float xb, float y0, float y1, float aa, float ab) {
         if (Math.abs(xb - xa) < 0.5F) return;
         RenderSystem.setShader(GameRenderer::getPositionColorShader);

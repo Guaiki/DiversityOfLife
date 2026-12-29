@@ -33,6 +33,9 @@ public class DOCItems {
     public static final RegistryObject<Item> SIFAKA_SPAWN_EGG = ITEM_TYPES.register("sifaka_spawn_egg",
             ()-> new ForgeSpawnEggItem(DOCEntities.SIFAKA, 0xffffff, 0xffffff, new Item.Properties()));
 
+    public static final RegistryObject<Item> BEAR_CUSCUS_SPAWN_EGG = ITEM_TYPES.register("bear_cuscus_spawn_egg",
+            ()-> new ForgeSpawnEggItem(DOCEntities.BEAR_CUSCUS, 0x36322c, 0x897e6d, new Item.Properties()));
+
     public static final RegistryObject<Item> ZOO_BOOK = ITEM_TYPES.register("zoo_book",
             ()-> new Item(new Item.Properties()));
 

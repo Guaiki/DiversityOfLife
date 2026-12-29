@@ -57,7 +57,6 @@ import java.util.function.Predicate;
 
 public class SifakaEntity extends DiverseCritter {
 
-    // Sifaka de Verreaux: bosques secos y calurosos de Madagascar
     @Override
     public com.evirapo.diversityofcritters.common.temperature.TemperatureTier comfortTierMin() {
         return com.evirapo.diversityofcritters.common.temperature.TemperatureTier.MODERATE;
@@ -67,7 +66,6 @@ public class SifakaEntity extends DiverseCritter {
         return com.evirapo.diversityofcritters.common.temperature.TemperatureTier.HOT;
     }
 
-    // Bosques secos y espinosos del oeste de Madagascar
     @Override
     public com.evirapo.diversityofcritters.common.humidity.HumidityTier comfortHumidityMin() {
         return com.evirapo.diversityofcritters.common.humidity.HumidityTier.ARID;
@@ -99,16 +97,9 @@ public class SifakaEntity extends DiverseCritter {
     private int postDescentCooldown = 0;
     private static final int POST_DESCENT_COOLDOWN = 20;
 
-    /**
-     * Coronando un tronco: los pies ya pasaron la copa y el sifaka camina sobre ella a esa altura.
-     * Null si no. Solo en el servidor. El sifaka no tiene mantle: así pasa encima sin el salto de
-     * antes, que lo lanzaba por encima de un tronco de un bloque de ancho.
-     */
     @Nullable
     private Direction crestDirection;
-    /** Coordenada de la cara del tronco a lo largo de {@link #crestDirection}. */
     private double crestFace;
-    /** Lo más que tarda en pasar encima antes de soltar la pared de todas formas, en ticks. */
     private static final int CREST_MAX_TICKS = 20;
     private int crestTicks;
     private boolean cachedHasClimbable = false;
@@ -152,14 +143,6 @@ public class SifakaEntity extends DiverseCritter {
         this.goalSelector.addGoal(3, new CritterOrderedSitGoal(this));
         this.goalSelector.addGoal(4, new NaturalMateGoal(this, 1.0D));
 
-        // Solo domesticados: en un salvaje pelearia con la alerta por el flag MOVE, tirando del bicho
-        // HACIA la amenaza de la que el otro sistema lo aparta, y dos goals con intenciones opuestas
-        // dan tembleque, no comportamiento. Gateado por isTame() no llegan a coexistir nunca: el
-        // sistema de wariness se apaga entero al domesticar.
-        //
-        // Sigue valiendo para llamar con comida a una mascota en modo wandering, donde FollowOwnerGoal
-        // no corre. Y deja el sigilo como canal para domesticar: agachado se congela el temporizador
-        // de alerta y el critter se queda vigilandote mientras te acercas.
         this.goalSelector.addGoal(5, new TemptGoal(this, 1.15D, Ingredient.of(DoCTags.Items.SIFAKA_FOOD), false) {
             @Override public boolean canUse() { return isTame() && super.canUse(); }
             @Override public boolean canContinueToUse() { return isTame() && super.canContinueToUse(); }
@@ -192,8 +175,6 @@ public class SifakaEntity extends DiverseCritter {
         this.goalSelector.addGoal(20, new LookAtPlayerGoal(this, Player.class, 6.0F));
         this.goalSelector.addGoal(21, new RandomLookAroundGoal(this));
 
-        // Gestos sueltos con el mismo sorteo que la civeta y la ardilla; sentarse y tumbarse los
-        // lleva CritterIdleVariantGoal.
         this.goalSelector.addGoal(22, new CritterIdleGestureGoal(this, 120, 120)
                 .add(IdleVariant.STRETCH, "stretch", 20)
                 .add(IdleVariant.SNIFF_LEFT, "sniff_left", 25)
@@ -201,13 +182,14 @@ public class SifakaEntity extends DiverseCritter {
                 .condition(c -> !this.isClimbing()));
     }
 
-    // --- ANIMACIONES ---
+    // -----------------------------------------------------------------------
+    // ANIMACIONES
+    // -----------------------------------------------------------------------
 
     @Override
     public void registerAnimations() {
         StandardAnimation idle = new StandardAnimation("idle",
                 new AnimSource(() -> SifakaAnims.Idle), Loop.REPEATING, LAYER_ADULT, 9, 2.0F);
-        // El modelo viejo muestreaba la marcha a media velocidad (ageInTicks * 25 ms): mismo ritmo.
         StandardAnimation walk = new StandardAnimation("walk",
                 new AnimSource(() -> SifakaAnims.Walk), Loop.REPEATING, LAYER_ADULT, 8, 2.0F);
         StandardAnimation run = new StandardAnimation("run",
@@ -250,8 +232,6 @@ public class SifakaEntity extends DiverseCritter {
                 () -> SifakaAnims.EATING_ENDING, 0.25F, P_ACTIVITY)
                 .setPlayCondition(a -> this.isEatingPlant());
 
-        // Same mapping the old client state machine used: STRETCH played stand_up, and the two sniffs
-        // played SniffRight / SniffRight2.
         registerSingle("stretch", () -> SifakaAnims.stand_up, 2.0F, Loop.PLAY_ONCE, P_IDLE_VARIANT)
                 .setPlayCondition(a -> this.getIdleVariant() == IdleVariant.STRETCH);
         registerSingle("sniff_left", () -> SifakaAnims.SniffRight, 2.0F, Loop.PLAY_ONCE, P_IDLE_VARIANT)
@@ -289,7 +269,6 @@ public class SifakaEntity extends DiverseCritter {
         climbUp.blendInMs(100).blendOutMs(100);
         climbDown.blendInMs(100).blendOutMs(100);
         climbHang.blendInMs(150).blendOutMs(150);
-        // The old model sped swimming up with limbSwingAmount; the library takes a fixed multiplier.
         swim.blendInMs(200).blendOutMs(200).playbackSpeed(1.5F);
         attack.blendInMs(80).blendOutMs(120);
         sleepEnter.blendInMs(200).blendOutMs(200);
@@ -444,9 +423,6 @@ public class SifakaEntity extends DiverseCritter {
             this.walkHopTick = 3;
             return;
         }
-        // isVariantActive se rellenaba solo en el cliente: en servidor, que es donde se salta, valía
-        // siempre false. isPerformingActivity() cubre beber, acicalarse, sentarse, variantes de
-        // reposo, comer y cualquier clip que clave el movimiento.
         boolean busy = this.getSleepState() != DiverseCritter.SleepState.AWAKE
                 || this.isOrderedSitPlaying()
                 || this.isPerformingActivity();
@@ -530,14 +506,6 @@ public class SifakaEntity extends DiverseCritter {
                         itemstack.shrink(1);
                     }
                 }
-                // Alimentar es alimentar, aunque sea una toma de domesticacion. Sin esto, el biberon
-                // gastaba durabilidad y no tocaba el hambre: la barra solo se rellenaba una vez el
-                // bicho ya era tuyo, porque ese codigo vive en DiverseCritter.mobInteract y esta rama
-                // devuelve antes de llegar. Efecto practico: dar el biberon a un huerfano salvaje NO
-                // lo salvaba de morir de hambre, que es justo para lo que existe.
-                //
-                // La domesticacion sigue costando las 3-5 tomas de siempre; lo que cambia es que cada
-                // una llena la barra.
                 if (isNurserBottle) {
                     this.setHunger(this.maxHunger());
                     this.setThirst(this.maxThirst());
@@ -596,8 +564,6 @@ public class SifakaEntity extends DiverseCritter {
     @Override public int maxThirst()      { return 4000; }
     @Override public int maxEnrichment()  { return 4000; }
     @Override public int maxHygiene()     { return 4000; }
-    // Ticks de juego, y exactamente la longitud del clip: 2.0 s = 40 en el adulto, 1.0 s = 20 en
-    // el recién nacido. Ver la nota en SleepBehaviorGoal#phaseUntilTick.
     @Override public int getPreparingSleepDuration() { return this.isNewborn() ? 20 : 40; }
     @Override public int getAwakeningDuration()      { return this.isNewborn() ? 20 : 40; }
     @Override protected boolean getDefaultDiurnal()  { return true; }
@@ -699,7 +665,6 @@ public class SifakaEntity extends DiverseCritter {
 
         if (this.postDescentCooldown > 0) this.postDescentCooldown--;
         if (this.getClimbState() != CLIMB_UP) {
-            // Otro sistema cambió el estado (colgarse, por ejemplo): la coronación quedó a medias.
             this.crestDirection = null;
         }
 
@@ -731,7 +696,6 @@ public class SifakaEntity extends DiverseCritter {
                 return;
             }
             if (!hasClimbable && !this.onGround()) {
-                // Pasada la copa sin sitio encima: suelta la pared, sin salto.
                 this.entityData.set(CLIMB_STATE, CLIMB_NONE);
             } else if (this.onGround() && !hasClimbable) {
                 this.entityData.set(CLIMB_STATE, CLIMB_NONE);
@@ -774,7 +738,6 @@ public class SifakaEntity extends DiverseCritter {
         this.lockClimbRotation();
     }
 
-    /** Lo que avanza por tick al pasar sobre la copa, en bloques: los pies van ya por encima. */
     public static final double CREST_SPEED = 0.15D;
 
     public boolean isCresting() {
@@ -786,17 +749,12 @@ public class SifakaEntity extends DiverseCritter {
         return this.crestDirection;
     }
 
-    /**
-     * Si los pies acaban de pasar la copa del tronco que trepa, y encima hay sitio para el cuerpo,
-     * empieza a pasar sobre ella.
-     */
     private boolean startCrest() {
         final Direction toward = Direction.fromYRot(this.getClimbFacingYaw());
         final double halfWidth = this.getBbWidth() * 0.5D;
         final AABB box = this.getBoundingBox();
         final double cx = (box.minX + box.maxX) * 0.5D;
         final double cz = (box.minZ + box.maxZ) * 0.5D;
-        // El bloque de la cara, justo delante del hitbox.
         final int wallX = Mth.floor(cx + toward.getStepX() * (halfWidth + 0.1D));
         final int wallZ = Mth.floor(cz + toward.getStepZ() * (halfWidth + 0.1D));
         final int feetY = Mth.floor(box.minY + 1.0e-3D);
@@ -820,7 +778,6 @@ public class SifakaEntity extends DiverseCritter {
         return true;
     }
 
-    /** Sigue pasando sobre la copa; con el cuerpo entero encima, deja de trepar. */
     private void updateCrest() {
         final Direction toward = this.crestDirection;
         final double along = toward.getStepX() != 0 ? this.getX() : this.getZ();
@@ -828,7 +785,6 @@ public class SifakaEntity extends DiverseCritter {
         if (past >= this.getBbWidth() * 0.5D || ++this.crestTicks > CREST_MAX_TICKS) {
             this.crestDirection = null;
             this.entityData.set(CLIMB_STATE, CLIMB_NONE);
-            // La ruta subía por nodos pegados a la cara; volver a ellos lo tiraría por el borde.
             this.navigation.recomputePath();
             return;
         }

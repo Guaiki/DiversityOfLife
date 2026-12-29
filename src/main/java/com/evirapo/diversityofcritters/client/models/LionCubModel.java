@@ -1,6 +1,4 @@
-package com.evirapo.diversityofcritters.client.models;// Made with Blockbench 4.11.2
-// Exported for Minecraft version 1.17 or later with Mojang mappings
-// Paste this class into your mod and generate all required imports
+package com.evirapo.diversityofcritters.client.models;
 
 import com.evirapo.diversityofcritters.client.animations.LionAnimations;
 import com.evirapo.diversityofcritters.common.entity.custom.LionEntity;

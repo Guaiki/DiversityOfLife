@@ -12,10 +12,6 @@ import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/**
- * Vanilla livestock: self-breeding and the per-area cap on natural spawns. Which biomes they spawn
- * in is the {@code livestock_spawns} biome modifier.
- */
 @Mod.EventBusSubscriber(modid = DiversityOfCritters.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class LivestockEvents {
 
@@ -26,15 +22,10 @@ public final class LivestockEvents {
     public static void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
         if (event.getEntity() instanceof Animal animal && LivestockRules.isLivestock(animal.getType())) {
-            // After the vanilla BreedGoal (2) and tempt (3); it takes no flags anyway.
             animal.goalSelector.addGoal(9, new LivestockSelfBreedGoal(animal));
         }
     }
 
-    /**
-     * Natural spawns stop at the cap. During chunk generation the level is a WorldGenRegion that
-     * cannot list entities, so those first groups (2-4 animals) are not capped.
-     */
     @SubscribeEvent
     public static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         if (!DOCServerConfig.ecosystem().livestockEnabled()) return;

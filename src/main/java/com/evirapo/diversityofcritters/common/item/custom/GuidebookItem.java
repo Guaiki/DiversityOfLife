@@ -11,11 +11,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.network.PacketDistributor;
 
-/**
- * The Natural History Guide. Right-click opens it: the server sends the player's discoveries and
- * the world's conservation status, and the client opens the screen with them. Right-clicking an
- * animal with it registers that animal instead (see {@code DiverseCritter#mobInteract}).
- */
 public class GuidebookItem extends Item {
 
     public GuidebookItem(Properties properties) {

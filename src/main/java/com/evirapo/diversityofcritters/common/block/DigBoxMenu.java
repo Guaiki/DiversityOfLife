@@ -51,10 +51,10 @@ public class DigBoxMenu extends AbstractContainerMenu {
         addPlayerHotbar(inv);
     }
 
-    private static final int VANILLA_FIRST_SLOT_INDEX = DIGBOX_SLOT_COUNT; // 9
+    private static final int VANILLA_FIRST_SLOT_INDEX = DIGBOX_SLOT_COUNT;
     private static final int VANILLA_SLOT_COUNT = 36;
     private static final int TE_INVENTORY_FIRST_SLOT_INDEX = 0;
-    private static final int TE_INVENTORY_END_SLOT_INDEX = DIGBOX_SLOT_COUNT; // 9
+    private static final int TE_INVENTORY_END_SLOT_INDEX = DIGBOX_SLOT_COUNT;
 
     @Override
     public ItemStack quickMoveStack(Player playerIn, int index) {
@@ -69,7 +69,7 @@ public class DigBoxMenu extends AbstractContainerMenu {
             }
         }
         else {
-            if (this.internalItemHandler != null && this.internalItemHandler.isItemValid(0, sourceStack)) { // check genérico
+            if (this.internalItemHandler != null && this.internalItemHandler.isItemValid(0, sourceStack)) {
                 if (!moveItemStackTo(sourceStack, TE_INVENTORY_FIRST_SLOT_INDEX, TE_INVENTORY_END_SLOT_INDEX, false)) {
                     return ItemStack.EMPTY;
                 }

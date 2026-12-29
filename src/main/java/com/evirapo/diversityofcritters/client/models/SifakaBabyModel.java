@@ -11,11 +11,6 @@ import net.darkblade.deluxelib.client.anim.AnimBlend;
 
 public class SifakaBabyModel<T extends SifakaEntity> extends HierarchicalModel<T> {
 
-    /**
-     * What {@link #root()} returns: the part wrapping the root bone. KeyframeBlender resolves channels
-     * with getAnyDescendantWithName from root(), so returning the root bone itself would silently drop
-     * that bone's channels. See CivetModel's meshRoot.
-     */
     private final ModelPart meshRoot;
 
     private final ModelPart Bandedpalmcivetkit;
@@ -111,7 +106,6 @@ public class SifakaBabyModel<T extends SifakaEntity> extends HierarchicalModel<T
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.root().getAllParts().forEach(ModelPart::resetPose);
-        // Layer 1: the baby has its own bone hierarchy, so its clips live apart from the adult's.
         AnimBlend.applyBlended(this, entity.animator(), ageInTicks, 200L, 1);
     }
 

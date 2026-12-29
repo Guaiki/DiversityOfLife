@@ -1,7 +1,4 @@
-package com.evirapo.diversityofcritters.client.models;// Made with Blockbench 4.11.2
-// Exported for Minecraft version 1.17 or later with Mojang mappings
-// Paste this class into your mod and generate all required imports
-
+package com.evirapo.diversityofcritters.client.models;
 
 import com.evirapo.diversityofcritters.DiversityOfCritters;
 import com.evirapo.diversityofcritters.client.animations.LionAnimations;
@@ -16,7 +13,6 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.ResourceLocation;
 
 public class LionModel<T extends LionEntity> extends HierarchicalModel<T> {
-	// This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
 	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(new ResourceLocation(DiversityOfCritters.MODID, "lion"), "main");
 	private final ModelPart Lion;
 	private final ModelPart Body;

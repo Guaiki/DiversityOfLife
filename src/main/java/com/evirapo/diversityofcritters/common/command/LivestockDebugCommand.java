@@ -11,7 +11,6 @@ import net.minecraft.world.entity.EntityType;
 
 import java.util.List;
 
-/** {@code /doc_livestock}: livestock around you against the per-area cap. */
 public final class LivestockDebugCommand {
 
     private static final List<EntityType<?>> TYPES =

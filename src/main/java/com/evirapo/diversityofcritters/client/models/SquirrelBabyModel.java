@@ -94,10 +94,6 @@ public class SquirrelBabyModel  <T extends SquirrelEntity> extends HierarchicalM
     public void setupAnim(SquirrelEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         this.root().getAllParts().forEach(ModelPart::resetPose);
 
-        // Una sola llamada, a la CAPA 1. El bebé tiene su propia jerarquía de huesos (la raíz se
-        // llama Bandedpalmcivetkit), así que sus clips viven en una capa aparte de los del adulto y
-        // cada modelo lee sólo la suya: cero contaminación cruzada y ningún gate isNewborn() repartido
-        // por el modelo. La prioridad decide qué se ve — dormir gana al llanto, y el llanto a gatear.
         AnimBlend.applyBlended(this, entity.animator(), ageInTicks, 200L, 1);
     }
 

@@ -8,11 +8,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
-/**
- * The per-area cap on vanilla livestock (cows, pigs, sheep and chickens, the
- * {@code diversityofcritters:livestock} entity tag). Natural spawns and self-breeding stop at the cap;
- * players can still breed past it.
- */
 public final class LivestockRules {
 
     private LivestockRules() {
@@ -22,7 +17,6 @@ public final class LivestockRules {
         return type.is(DoCTags.EntityTypes.LIVESTOCK);
     }
 
-    /** Living animals of {@code type}, babies included, within the cap radius of {@code center}. */
     public static int countNearby(Level level, EntityType<?> type, BlockPos center) {
         int radius = DOCServerConfig.ecosystem().livestockCapRadius();
         AABB box = new AABB(center).inflate(radius);

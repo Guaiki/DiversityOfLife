@@ -20,7 +20,9 @@ import net.minecraft.world.entity.player.Inventory;
 
 public class SquirrelStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
 
-    // ===== TEXTURES =====
+    // -----------------------------------------------------------------------
+    // TEXTURES
+    // -----------------------------------------------------------------------
     private static final ResourceLocation GUI_TEXTURE  = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/gui_squirrel.png");
     private static final ResourceLocation BARS_TEXTURE = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/bars.png");
     private static final ResourceLocation SUN_ICON     = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/sun_icon.png");
@@ -77,12 +79,7 @@ public class SquirrelStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
     private static final int INFO_LINE_SPACING = 16;
     private static final float INFO_TEXT_SCALE = 0.85f;
 
-    /**
-     * Fondo real del marco, en px de textura. La imagen mide {@link #TEX_H} de alto, pero sus doce
-     * ultimas filas son transparentes y el panel acaba aqui: lo que se dibuje mas abajo se ve fuera.
-     */
     private static final int PANEL_BOTTOM_TEX_Y = 143;
-    /** Margen interior bajo la ultima linea de informacion, en px de textura. */
     private static final int INFO_BOTTOM_MARGIN = 4;
     private static final int INFO_TEXT_COLOR = 0xFFFFFF;
 
@@ -146,9 +143,9 @@ public class SquirrelStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         updateButtonsVisibility();
     }
 
-    // ==============================
-    //       NETWORK
-    // ==============================
+    // -----------------------------------------------------------------------
+    // NETWORK
+    // -----------------------------------------------------------------------
     private void sendSetDiurnal(boolean value) {
         DOCNetworkHandler.CHANNEL.sendToServer(new SetDiurnalMsg(this.entity.getId(), value));
     }
@@ -159,9 +156,9 @@ public class SquirrelStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         DOCNetworkHandler.CHANNEL.sendToServer(new ToggleBreedMsg(this.entity.getId(), value));
     }
 
-    // ==============================
-    //       INPUT & TICK
-    // ==============================
+    // -----------------------------------------------------------------------
+    // INPUT & TICK
+    // -----------------------------------------------------------------------
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         boolean handled = false;
@@ -210,9 +207,9 @@ public class SquirrelStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         if (this.pillBtn    != null) { this.pillBtn.visible    = isOwner; this.pillBtn.active    = isOwner; }
     }
 
-    // ==============================
-    //          RENDER
-    // ==============================
+    // -----------------------------------------------------------------------
+    // RENDER
+    // -----------------------------------------------------------------------
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
         this.renderBackground(guiGraphics);
@@ -250,7 +247,6 @@ public class SquirrelStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
             graphics.blit(BARS_TEXTURE, destX, destY, BAR_U[i], BAR_HEIGHT - filled, BAR_COLOR_WIDTH, filled, BAR_TEX_W, BAR_TEX_H);
         }
 
-        // Icono de género
         ResourceLocation genderIcon = entity.getIsMale() ? MALE_ICON : FEMALE_ICON;
         pose.pushPose();
         pose.translate(GENDER_ICON_X, GENDER_ICON_Y, 0);
@@ -258,7 +254,6 @@ public class SquirrelStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         graphics.blit(genderIcon, 0, 0, 0, 0, GENDER_ICON_WIDTH, GENDER_ICON_HEIGHT, GENDER_ICON_WIDTH, GENDER_ICON_HEIGHT);
         pose.popPose();
 
-        // Icono de embarazo
         if (!entity.getIsMale() && entity.isPregnant()) {
             pose.pushPose();
             pose.translate(PREGNANCY_ICON_X, PREGNANCY_ICON_Y, 0);
@@ -269,7 +264,6 @@ public class SquirrelStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
 
         pose.popPose();
 
-        // Render de la entidad en 3D
         int entityX    = guiLeft + (int)(ENTITY_TEX_X * SCALE);
         int entityY    = guiTop  + (int)(ENTITY_TEX_Y * SCALE);
         int entitySize = (int)(ENTITY_SIZE * SCALE);
@@ -372,18 +366,6 @@ public class SquirrelStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         pose.popPose();
     }
 
-    /**
-     * Alto de linea del bloque de informacion, repartido para que la ultima linea caiga dentro del
-     * marco en vez de un valor fijo.
-     *
-     * <p>Antes se usaba {@link #INFO_LINE_SPACING} tal cual, y con ocho lineas la ultima acababa por
-     * debajo de {@link #PANEL_BOTTOM_TEX_Y}, o sea dibujada fuera del panel. Repartiendo la banda
-     * disponible entre las lineas que haya, anadir una novena las aprieta en lugar de tirarla fuera.
-     *
-     * <p>Se trabaja en el espacio local del {@code pose.scale(INFO_TEXT_SCALE)}, que es donde dibuja
-     * {@code drawString}. {@link #INFO_LINE_SPACING} pasa a ser el tope: si sobra sitio, las lineas
-     * no se separan mas de lo que ya estaban.
-     */
     private float infoLineHeight(int topLocal, int lineCount) {
         float maxSpacing = INFO_LINE_SPACING / INFO_TEXT_SCALE;
         if (lineCount < 2) return maxSpacing;

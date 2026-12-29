@@ -2,6 +2,7 @@ package com.evirapo.diversityofcritters.client.event;
 
 import com.evirapo.diversityofcritters.DiversityOfCritters;
 import com.evirapo.diversityofcritters.client.models.*;
+import com.evirapo.diversityofcritters.client.renderer.BearCuscusRenderer;
 import com.evirapo.diversityofcritters.client.renderer.CivetRenderer;
 import com.evirapo.diversityofcritters.client.renderer.LionRenderer;
 import com.evirapo.diversityofcritters.client.renderer.SifakaRenderer;
@@ -40,6 +41,8 @@ public class DOCClientEvents {
 
         event.registerLayerDefinition(ModelLayers.SIFAKA_LAYER, SifakaModel::createBodyLayer);
         event.registerLayerDefinition(ModelLayers.SIFAKA_BABY_LAYER, SifakaBabyModel::createBodyLayer);
+
+        event.registerLayerDefinition(ModelLayers.BEAR_CUSCUS_LAYER, BearCuscusModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -48,10 +51,10 @@ public class DOCClientEvents {
         event.registerEntityRenderer(DOCEntities.CIVET.get(), CivetRenderer::new);
         event.registerEntityRenderer(DOCEntities.SQUIRREL.get(), SquirrelRenderer::new);
         event.registerEntityRenderer(DOCEntities.SIFAKA.get(), SifakaRenderer::new);
+        event.registerEntityRenderer(DOCEntities.BEAR_CUSCUS.get(), BearCuscusRenderer::new);
         event.registerEntityRenderer(DOCEntities.TRANQUILIZER_DART.get(), ThrownItemRenderer::new);
     }
 
-    /** The vanilla default water colour, for the item and wherever no biome is known. */
     private static final int DEFAULT_WATER_COLOR = 0x3F76E4;
 
     @SubscribeEvent

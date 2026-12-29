@@ -5,54 +5,19 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 
-/**
- * Whether a critter at the edge of a drop still stands on its feet. Vanilla holds a body up while
- * any corner of its collision box rests on a block, but a critter's feet stand in a small patch in
- * the middle of its box: at an edge it would hang in the air on nothing. With {@link #FALLS_WITH}
- * or more feet over the drop, the body slides off toward it.
- *
- * <p>A foot is held by ground at most {@link #REACH_DOWN} below the body, but the body only pitches:
- * a front pair half a block lower than the hind one is a stair, and the legs reach it. Across a
- * pair it cannot lean that far, so the foot more than {@link #ROLL_DROP} lower than its partner
- * hangs (the side of a slab). And a body whose feet all reach down to ground below its own level,
- * with none at it, is only held by its box: every foot hangs.
- *
- * <p>Neither applies on stairs: standing across steps, sideways or on a corner too, is the terrain
- * rig's to pose. There only a foot with no ground within reach hangs.
- *
- * <p>Server side, from the feet's rest positions (the legs as modelled, turned with the body and
- * scaled with its growth), not from the pose: the pose only exists on the client. One per critter;
- * allocation free.
- */
 public final class FootSupport {
 
-    /** Ground this far under a foot still holds it: a slab or stair step below is within a leg's bend. */
     public static final double REACH_DOWN = 0.5 + 1.0 / 64.0;
-    /**
-     * Most a foot's ground may lie below its partner's across the body, or the body's own level:
-     * a snow layer or a carpet is fine, the side of a slab is not.
-     */
     public static final double ROLL_DROP = 0.25;
-    /** Feet with nothing under them at which the body slides off. One hanging over is fine. */
     public static final int FALLS_WITH = 2;
-    /** The body slides off at least this fast, blocks per tick. */
     public static final double SLIDE_SPEED = 0.08;
-    /** How far inside the collision box's edge its outline is read. */
     static final double RIM_INSET = 1.0e-3;
-    /** Ground reaching this far over the feet's Y still counts as under them (rounding). */
     static final double ON_TOP = 1.0e-3;
 
-    /**
-     * Where a species' feet stand at rest, adult size, blocks from the body's centre: to its left
-     * and ahead of it. Read from the model's legs: 32 model units to a block, model +X is the
-     * body's left and model -Z ahead of it. Feet come in left/right pairs: 0 and 1, 2 and 3.
-     */
     public static final class Layout {
-        /** Civet: legs at x ±2.25 (front left at -2), z ±6.5 of the root, at the root's centre. */
         public static final Layout CIVET = new Layout(
                 new double[]{-2.0 / 32.0, 2.25 / 32.0, -2.25 / 32.0, 2.25 / 32.0},
                 new double[]{6.5 / 32.0, 6.5 / 32.0, -6.5 / 32.0, -6.5 / 32.0});
-        /** Squirrel: front legs at x ±3.5, hind at ±4; the root sits 0.35 back, front 5 ahead, hind 2 behind. */
         public static final Layout SQUIRREL = new Layout(
                 new double[]{3.5 / 32.0, -3.5 / 32.0, 4.0 / 32.0, -4.0 / 32.0},
                 new double[]{5.0 / 32.0, 5.0 / 32.0, -2.0 / 32.0, -2.0 / 32.0});
@@ -73,32 +38,23 @@ public final class FootSupport {
         }
     }
 
-    /** The world as the check sees it. Tests supply a synthetic one. */
     interface World {
-        /** Same contract as {@link BlockSpans#read}. */
         boolean span(int x, int y, int z, double inX, double inZ, double[] span);
 
-        /** The block is a stair. */
         boolean isStairs(int x, int y, int z);
     }
 
-    /** Outline points of the collision box, as multiples of its half width: corners and mid sides. */
     private static final double[][] RIM = {
             {1, 1}, {1, -1}, {-1, 1}, {-1, -1}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}
     };
 
     private final Layout layout;
-    /** Span scratch; slot 2 says whether the last ground found was a stair. */
     private final double[] span = new double[3];
-    /** Per foot, this check's ground under it, or NaN. */
     private final double[] ground;
     private final BlockWorld blocks = new BlockWorld();
 
-    /** Per foot, from the last check: whether it has ground under it. */
     public final boolean[] supported;
-    /** Feet with nothing under them, from the last check. */
     public int unsupported;
-    /** Which way the body slides off, a horizontal unit vector; zero when it holds. */
     public double slideX;
     public double slideZ;
 
@@ -108,13 +64,6 @@ public final class FootSupport {
         this.ground = new double[layout.feet()];
     }
 
-    /**
-     * @param x          the body's position (centre of its feet)
-     * @param yawDeg     the body's yaw
-     * @param growth     how big it is next to an adult
-     * @param halfWidth  half its collision box's width
-     * @return whether the body has to slide off; {@link #slideX}/{@link #slideZ} say which way
-     */
     public boolean check(BlockGetter level, double x, double y, double z, float yawDeg, float growth,
                          float halfWidth) {
         final BlockWorld world = this.blocks.with(level);
@@ -126,7 +75,6 @@ public final class FootSupport {
     }
 
     boolean check(World world, double x, double y, double z, float yawDeg, float growth, float halfWidth) {
-        // Yaw 0 faces +Z: ahead is (-sin, cos), left is (cos, sin).
         final double yaw = Math.toRadians(yawDeg);
         final double aheadX = -Math.sin(yaw);
         final double aheadZ = Math.cos(yaw);
@@ -146,7 +94,6 @@ public final class FootSupport {
             stairs = !Double.isNaN(groundBelow(world, this.span, x, y, z, REACH_DOWN)) && this.span[2] > 0.0;
         }
 
-        // Where the ground holding the body is, relative to its centre: the supported feet and outline.
         double heldX = 0.0;
         double heldZ = 0.0;
         int held = 0;
@@ -174,7 +121,6 @@ public final class FootSupport {
         for (double[] p : RIM) {
             final double offX = p[0] * rim;
             final double offZ = p[1] * rim;
-            // What holds the box is ground at the body's own level.
             if (!Double.isNaN(groundBelow(world, this.span, x + offX, y, z + offZ, ROLL_DROP))) {
                 heldX += offX;
                 heldZ += offZ;
@@ -183,10 +129,8 @@ public final class FootSupport {
         }
         final double length = Math.sqrt(heldX * heldX + heldZ * heldZ);
         if (held == 0 || length < 1.0e-6) {
-            // Held evenly all round (a post under the middle), or by nothing the check can see.
             return false;
         }
-        // Away from what holds it.
         this.slideX = -heldX / length;
         this.slideZ = -heldZ / length;
         return true;
@@ -200,10 +144,6 @@ public final class FootSupport {
         return (leftZ * this.layout.left[i] + aheadZ * this.layout.ahead[i]) * growth;
     }
 
-    /**
-     * The top of the ground at (x, z) no higher than the feet and at most {@code depth} below
-     * them, or NaN if there is none. When there is, {@code span[2]} is 1 if it is a stair, else 0.
-     */
     static double groundBelow(World world, double[] span, double x, double feetY, double z, double depth) {
         final int blockX = Mth.floor(x);
         final int blockZ = Mth.floor(z);
@@ -226,7 +166,6 @@ public final class FootSupport {
         return Double.NaN;
     }
 
-    /** {@link World} over real blocks. */
     static final class BlockWorld implements World {
         private final BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         private BlockGetter level;

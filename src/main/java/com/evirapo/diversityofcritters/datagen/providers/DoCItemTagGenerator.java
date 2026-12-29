@@ -80,5 +80,22 @@ public class DoCItemTagGenerator extends ItemTagsProvider {
                 Items.CARROT,
                 Items.BEETROOT
         );
+
+        this.tag(DoCTags.Items.BEAR_CUSCUS_FOOD).add(
+                Items.OAK_LEAVES,
+                Items.BIRCH_LEAVES,
+                Items.SPRUCE_LEAVES,
+                Items.JUNGLE_LEAVES,
+                Items.ACACIA_LEAVES,
+                Items.DARK_OAK_LEAVES,
+                Items.AZALEA_LEAVES,
+                Items.FLOWERING_AZALEA_LEAVES,
+                Items.CHERRY_LEAVES,
+                Items.MANGROVE_LEAVES,
+                Items.APPLE,
+                Items.MELON_SLICE,
+                Items.SWEET_BERRIES,
+                Items.GLOW_BERRIES
+        );
     }
 }

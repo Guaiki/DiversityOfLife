@@ -11,11 +11,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/**
- * A shallow puddle animals drink from. It is not a fluid: nothing swims in it, buckets cannot take
- * it, and it never dries up or freezes. Critters recognise it through the
- * {@code diversityofcritters:drinkable} block tag (see {@code DrinkSources}).
- */
 public class WaterholeBlock extends Block {
 
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);

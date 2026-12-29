@@ -17,9 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * The waterhole: a puddle block critters drink from, which never dries up.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class WaterholeGameTests {
@@ -66,7 +63,6 @@ public final class WaterholeGameTests {
         });
     }
 
-    /** The world-generation feature, as {@code /place feature diversityofcritters:waterhole} runs it. */
     @GameTest(template = ARENA)
     public static void theWaterholeFeaturePlacesPuddlesOnGrass(GameTestHelper helper) {
         for (int x = 1; x <= 10; x++) {

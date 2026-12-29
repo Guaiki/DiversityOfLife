@@ -14,7 +14,6 @@ import net.minecraft.world.entity.player.Inventory;
 
 public class HumidifierScreen extends AbstractContainerScreen<HumidifierMenu> {
 
-    /** Arte del panel: región 120x75 del PNG de 128x128 (desde 4,30), dibujada al doble. */
     private static final ResourceLocation TEXTURE =
             new ResourceLocation("diversityofcritters", "textures/gui/humidifier.png");
     private static final int ART_U = 4;
@@ -22,13 +21,11 @@ public class HumidifierScreen extends AbstractContainerScreen<HumidifierMenu> {
     private static final int ART_W = 120;
     private static final int ART_H = 75;
 
-    /** Ventana clara del panel donde van los controles (coordenadas de la GUI). */
     private static final int INNER_X = 108;
     private static final int INNER_W = 114;
     private static final int INNER_CENTER = INNER_X + INNER_W / 2;
     private static final int ARROW_SIZE = 14;
     private static final int ARROW_Y = 34;
-    /** La escala de tiers va en la misma fila que las flechas, entre ambas. */
     private static final int SCALE_X = INNER_X + ARROW_SIZE + 4;
     private static final int SCALE_W = INNER_W - 2 * (ARROW_SIZE + 4);
     private static final int SCALE_HEIGHT = 12;
@@ -54,7 +51,7 @@ public class HumidifierScreen extends AbstractContainerScreen<HumidifierMenu> {
     protected void init() {
         super.init();
         this.titleLabelX = 8;
-        this.inventoryLabelY = 10000; // sin inventario de jugador
+        this.inventoryLabelY = 10000;
 
         addRenderableWidget(Button.builder(Component.literal("<"), b -> cycleTier(-1))
                 .bounds(this.leftPos + INNER_X, this.topPos + ARROW_Y, ARROW_SIZE, ARROW_SIZE).build());
@@ -111,7 +108,6 @@ public class HumidifierScreen extends AbstractContainerScreen<HumidifierMenu> {
     protected void renderLabels(GuiGraphics guiGraphics, int pMouseX, int pMouseY) {
         super.renderLabels(guiGraphics, pMouseX, pMouseY);
 
-        // Escala de 7 tiers con marcador sobre el tier actual
         HumidityTier[] tiers = HumidityTier.values();
         int segmentWidth = SCALE_W / tiers.length;
         int x0 = SCALE_X + (SCALE_W - segmentWidth * tiers.length) / 2;
@@ -120,7 +116,6 @@ public class HumidifierScreen extends AbstractContainerScreen<HumidifierMenu> {
             int sx = x0 + i * segmentWidth;
             guiGraphics.fill(sx, SCALE_Y, sx + segmentWidth - 1, SCALE_Y + SCALE_HEIGHT, tiers[i].getColor());
             if (tiers[i] == this.tier) {
-                // borde blanco del segmento seleccionado
                 guiGraphics.fill(sx, SCALE_Y, sx + segmentWidth - 1, SCALE_Y + 1, 0xFFFFFFFF);
                 guiGraphics.fill(sx, SCALE_Y + SCALE_HEIGHT - 1, sx + segmentWidth - 1, SCALE_Y + SCALE_HEIGHT, 0xFFFFFFFF);
                 guiGraphics.fill(sx, SCALE_Y, sx + 1, SCALE_Y + SCALE_HEIGHT, 0xFFFFFFFF);

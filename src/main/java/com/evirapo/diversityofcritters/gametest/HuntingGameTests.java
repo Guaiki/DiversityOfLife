@@ -15,14 +15,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * Hunting by prey category: the civet hunts small rodents, lagomorphs and small birds, from up to
- * 32 blocks away, only while hungry, and never a pet.
- *
- * <p>A hungry civet hunts anything in range, the next arena included, so every test with one gets
- * a batch where nothing else is prey. Each test discards its own animals (not killed: no drops, and
- * a chase may have left the arena), also shortly before its timeout in case it fails.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class HuntingGameTests {
@@ -33,7 +25,6 @@ public final class HuntingGameTests {
     private HuntingGameTests() {
     }
 
-    /** Floor, midnight (the civet is nocturnal) and a civet in one corner. */
     private static CivetEntity setUp(GameTestHelper helper, boolean hungry) {
         helper.setDayTime(MIDNIGHT);
         for (int x = 1; x <= 10; x++) {
@@ -110,7 +101,6 @@ public final class HuntingGameTests {
         ignores(helper, civet, sifaka, "a sifaka");
     }
 
-    /** The arena is too small to show it, so the range itself: 32 blocks, twice the old 16. */
     @GameTest(template = ARENA, batch = "hunt_fed")
     public static void theCivetSpotsPreyFrom32Blocks(GameTestHelper helper) {
         CivetEntity civet = setUp(helper, false);
@@ -121,7 +111,6 @@ public final class HuntingGameTests {
         helper.succeed();
     }
 
-    /** Walls two blocks high round the floor, so a rabbit cannot run off. */
     private static void walls(GameTestHelper helper) {
         for (int x = 1; x <= 10; x++) {
             for (int z = 1; z <= 10; z++) {
@@ -132,7 +121,6 @@ public final class HuntingGameTests {
         }
     }
 
-    /** Killing prey is enrichment, as it was before hunting went by category. */
     @GameTest(template = ARENA, timeoutTicks = 800, batch = "hunt_enrichment")
     public static void aKillFillsTheCivetsEnrichment(GameTestHelper helper) {
         CivetEntity civet = setUp(helper, true);
@@ -151,10 +139,6 @@ public final class HuntingGameTests {
         });
     }
 
-    /**
-     * After a kill the civet goes to eat it, instead of hunting the next prey in sight first: with
-     * two rabbits, it eats the first one's corpse while the second is still alive.
-     */
     @GameTest(template = ARENA, timeoutTicks = 1000, batch = "hunt_one_at_a_time")
     public static void aCivetEatsItsKillBeforeHuntingAgain(GameTestHelper helper) {
         CivetEntity civet = setUp(helper, true);

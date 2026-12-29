@@ -47,7 +47,6 @@ public class CivetRenderer<T extends CivetEntity> extends MobRenderer<T, Hierarc
         super.scale(entity, poseStack, partialTickTime);
     }
 
-    /** Growth-stage scale; also read by the locomotion rig to place bones in the world. */
     public static float scaleFor(CivetEntity entity) {
         return entity.growthScale();
     }

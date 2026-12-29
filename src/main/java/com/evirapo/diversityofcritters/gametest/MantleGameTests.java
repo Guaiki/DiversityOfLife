@@ -23,15 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Climbing ledges, slabs and stairs with real critters in a real world, headless:
- * {@code gradlew runGameTestServer}. Each test builds its scene in an empty arena, takes the
- * critters' goals away (no sleeping, no wandering off) and walks them to a target with their own
- * navigation. Every tick of every critter goes to the log as a {@code [MantleTest]} line.
- *
- * <p>The arena, relative to the test's origin: stone at y 1 and 2, so the ground is at y 3. The pit,
- * where a test has one, is x 4..6, z 3..7 with its floor at y 2: one block deep.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class MantleGameTests {
@@ -39,21 +30,14 @@ public final class MantleGameTests {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String ARENA = "mantle_arena";
     private static final int TIMEOUT = 400;
-    /** Within this of the face, blocks, a climbing hitbox counts as against it. */
     private static final double FLUSH = 0.02;
-    /** Juvenile, and stays one through any test: newborns are younger than -4 days. */
     private static final int JUVENILE_AGE = -90000;
-    /** Furthest a crest may lift the feet above the top of the trunk, blocks. */
     private static final double CREST_OVERSHOOT = 0.5;
-    /** Close enough to the target to count as there: moveTo's path ends a block from its target block. */
     private static final double ARRIVED = 1.5;
 
     private MantleGameTests() {
     }
 
-    // --- Scenes.
-
-    /** Ground everywhere at y 3; with {@code pit}, the pit dug out of it. */
     private static void arena(GameTestHelper helper, boolean pit) {
         for (int x = 1; x <= 10; x++) {
             for (int z = 1; z <= 10; z++) {
@@ -72,7 +56,6 @@ public final class MantleGameTests {
         run.start();
     }
 
-    /** Pit floor, a slab, then the ground: two half steps. */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
     public static void civetClimbsSlabStepsOutOfAPit(GameTestHelper helper) {
         arena(helper, true);
@@ -82,7 +65,6 @@ public final class MantleGameTests {
         run.start();
     }
 
-    /** Pit floor, a stair up to the ground: walked, never mantled. */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
     public static void civetWalksUpAStairOutOfAPit(GameTestHelper helper) {
         arena(helper, true);
@@ -93,7 +75,6 @@ public final class MantleGameTests {
         run.start();
     }
 
-    /** A flight of two stairs up onto a platform: walked, never mantled. */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
     public static void civetWalksUpAFlightOfStairs(GameTestHelper helper) {
         arena(helper, false);
@@ -113,7 +94,6 @@ public final class MantleGameTests {
         run.start();
     }
 
-    /** A civet and a squirrel in the pit, each heading out past the other. */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
     public static void civetAndSquirrelPassEachOtherInAPit(GameTestHelper helper) {
         arena(helper, true);
@@ -123,7 +103,6 @@ public final class MantleGameTests {
         run.start();
     }
 
-    /** The same on flat ground. */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
     public static void civetAndSquirrelPassEachOtherOnFlatGround(GameTestHelper helper) {
         arena(helper, false);
@@ -133,13 +112,6 @@ public final class MantleGameTests {
         run.start();
     }
 
-    // --- Cresting a trunk.
-
-    /**
-     * A trunk one block wide and three high at x 5, z 6, its top at y 6: the critter climbs its north
-     * face and has to end up standing on it, never rising more than {@link #CREST_OVERSHOOT} above
-     * it (the old jump at the top went 2.3 up and could throw it off the far side).
-     */
     private static void trunk(GameTestHelper helper) {
         arena(helper, false);
         for (int y = 3; y <= 5; y++) {
@@ -157,7 +129,6 @@ public final class MantleGameTests {
         run.start();
     }
 
-    /** No mantle for the sifaka: it walks onto the top once its feet clear it. */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
     public static void sifakaCrestsATrunk(GameTestHelper helper) {
         trunk(helper);
@@ -177,7 +148,6 @@ public final class MantleGameTests {
         run.start();
     }
 
-    /** A juvenile: drawn at 0.65 but with half the hitbox, which used to climb away from the bark. */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT)
     public static void juvenileSquirrelCrestsATrunk(GameTestHelper helper) {
         trunk(helper);
@@ -198,9 +168,6 @@ public final class MantleGameTests {
         run.start();
     }
 
-    // --- Running a scene.
-
-    /** Critters walking to their targets, traced every tick. */
     private static final class Run {
         private final GameTestHelper helper;
         private final String name;
@@ -213,7 +180,6 @@ public final class MantleGameTests {
         Run(GameTestHelper helper, String name) {
             this.helper = helper;
             this.name = name;
-            // Daytime: nothing about the scene should depend on it, but the critters sleep at night.
             helper.getLevel().setDayTime(6000);
         }
 
@@ -234,16 +200,10 @@ public final class MantleGameTests {
             this.neverMantles = true;
         }
 
-        /**
-         * Passing through the target is not enough: the critter has to stand on {@code top}, and
-         * never go more than {@link #CREST_OVERSHOOT} above it. Back on the arena floor after
-         * climbing above it, it fell, and the test fails there and then.
-         */
         void endsOnTopOf(BlockPos top) {
             this.top = this.helper.absolutePos(top);
         }
 
-        /** Every critter has to mantle at some point. */
         void mustMantle() {
             this.mustMantle = true;
         }
@@ -275,10 +235,6 @@ public final class MantleGameTests {
                     w.mantled[0] = true;
                 }
                 if (this.top != null) {
-                    // Climbing the north face (the trunk stands on the ground, two blocks under its
-                    // top), the hitbox stays against it: a gap shows as a body drawn off the bark. The
-                    // first two ticks close what the climb started with
-                    // (climbing caps sideways speed at 0.15 a tick).
                     if (c.onClimbable() && c.getY() > this.top.getY() - 2.0 + 0.4 && c.getY() < this.top.getY() + 1.0
                             && c.getBoundingBox().maxZ < this.top.getZ() - FLUSH) {
                         throw new GameTestAssertException(String.format(Locale.ROOT, "%s: %s climbs %.3f off the face, at %s",
@@ -322,7 +278,6 @@ public final class MantleGameTests {
         }
     }
 
-    /** {@code mantled}: a one-element flag, set once the critter has mantled. */
     private record Walker(DiverseCritter critter, Vec3 target, Vec3 relTarget, boolean[] mantled) {
         boolean arrived() {
             final Vec3 p = this.critter.position();

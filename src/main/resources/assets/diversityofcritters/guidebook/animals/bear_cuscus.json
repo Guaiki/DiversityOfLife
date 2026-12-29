@@ -1,0 +1,13 @@
+{
+  "entity": "diversityofcritters:bear_cuscus",
+  "background": "diversityofcritters:textures/gui/guidebook/species_bear_cuscus.png",
+  "scientific_name": "Ailurops ursinus",
+  "genus": "Ailurops",
+  "family": "Phalangeridae",
+  "tags": ["cuscus", "herbivore", "diprotodontia", "marsupial", "mammal", "diurnal"],
+  "status": "VU",
+  "diet": "diversityofcritters:bear_cuscus_food",
+  "enrichment": [
+    {"item": "minecraft:jungle_leaves", "tooltip": "guidebook.diversityofcritters.enrichment.eat_leaves"}
+  ]
+}

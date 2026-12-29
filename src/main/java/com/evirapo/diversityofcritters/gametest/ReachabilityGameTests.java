@@ -26,13 +26,6 @@ import net.minecraftforge.items.IItemHandler;
 
 import java.util.Set;
 
-/**
- * Critters only head for blocks they can walk to, headless: {@code gradlew runGameTestServer}.
- *
- * <p>The arena is stone with the ground at y 3, walled in two blocks high. "Out of reach" is a glass
- * cage with a roof, so not even a climber gets in. All civet tests share a batch: the clock is global
- * and the civet is nocturnal.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class ReachabilityGameTests {
@@ -46,6 +39,9 @@ public final class ReachabilityGameTests {
     private ReachabilityGameTests() {
     }
 
+    // -----------------------------------------------------------------------
+    // ARENA
+    // -----------------------------------------------------------------------
     private static void walledFloor(GameTestHelper helper) {
         for (int x = 1; x <= 10; x++) {
             for (int z = 1; z <= 10; z++) {
@@ -58,10 +54,6 @@ public final class ReachabilityGameTests {
         }
     }
 
-    /**
-     * Glass shell around an air box of {@code radius} around {@code center} and {@code height} tall
-     * from the ground, roof included. The inside is left untouched, so place the target after.
-     */
     static void sealIn(GameTestHelper helper, BlockPos center, int radius, int height) {
         int outer = radius + 1;
         for (int x = center.getX() - outer; x <= center.getX() + outer; x++) {
@@ -76,10 +68,6 @@ public final class ReachabilityGameTests {
         }
     }
 
-    /**
-     * Topped up, from the quarter the tests start at. Not {@code == max}: needs keep draining a point
-     * every few ticks, so the exact maximum lasts only until the next drain.
-     */
     private static boolean refilled(int value, int max) {
         return value > max * 9 / 10;
     }
@@ -89,7 +77,6 @@ public final class ReachabilityGameTests {
         return helper.spawn(DOCEntities.CIVET.get(), new Vec3(x, 3, z));
     }
 
-    /** A path the way {@code PathNavigation} builds one, but over the evaluator we hand it. */
     private static boolean pathReaches(CivetEntity mob, CritterNodeEvaluator evaluator, BlockPos target) {
         evaluator.setCanPassDoors(true);
         BlockPos from = mob.blockPosition();
@@ -99,6 +86,9 @@ public final class ReachabilityGameTests {
         return path != null && path.canReach();
     }
 
+    // -----------------------------------------------------------------------
+    // PATHS
+    // -----------------------------------------------------------------------
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT, batch = BATCH)
     public static void onlyAClimberPathsOverALogWall(GameTestHelper helper) {
         walledFloor(helper);
@@ -117,14 +107,15 @@ public final class ReachabilityGameTests {
                     "a climber found no way over the log wall");
             helper.assertFalse(pathReaches(civet, new CritterNodeEvaluator(false), target),
                     "a non-climber pathed over the log wall");
-            // And the civet's own navigation was built as a climber's (canClimb() wiring).
             helper.assertTrue(Reachability.canReach(civet, target, 1, RANGE),
                     "the civet's navigation does not climb");
             helper.killAllEntities();
         });
     }
 
-    /** A bowl holding {@code stack}; filling the slot flips the bowl's CONTENT on its own. */
+    // -----------------------------------------------------------------------
+    // BOWLS, BOXES & LOGS
+    // -----------------------------------------------------------------------
     private static void bowlWith(GameTestHelper helper, BlockPos pos, ItemStack stack) {
         helper.setBlock(pos, DOCBlocks.BOWL.get());
         BowlBlockEntity bowl = (BowlBlockEntity) helper.getBlockEntity(pos);
@@ -215,11 +206,6 @@ public final class ReachabilityGameTests {
         });
     }
 
-    /**
-     * Checks which log the civet picks, not that it finishes scratching: the scratch approach can stop
-     * a block short of its stand cell (DeluxeLib walks there with vanilla's accuracy-1 moveTo), which
-     * has nothing to do with walls and would make this test flaky.
-     */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT, batch = BATCH)
     public static void aCivetPicksTheReachableLogNotTheSealedOne(GameTestHelper helper) {
         walledFloor(helper);
@@ -230,8 +216,6 @@ public final class ReachabilityGameTests {
         helper.setBlock(open, Blocks.OAK_LOG);
         CivetEntity civet = civetAt(helper, 8.5, 8.5);
         civet.setEnrichment(0);
-        // Tame and not told to wander: it does not stroll. A wild one strolls between tries until the
-        // open log happens to be the nearer one, and then even the old code picked it.
         civet.setTame(true);
 
         helper.onEachTick(() -> {
@@ -246,6 +230,9 @@ public final class ReachabilityGameTests {
         });
     }
 
+    // -----------------------------------------------------------------------
+    // REACHABILITY CHECK
+    // -----------------------------------------------------------------------
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT, batch = BATCH)
     public static void reachabilityRejectsASealedBlock(GameTestHelper helper) {
         walledFloor(helper);
@@ -281,11 +268,6 @@ public final class ReachabilityGameTests {
         });
     }
 
-    /**
-     * Checking a target must not touch the walk in progress. Vanilla's createPath hands back the
-     * current path when the target matches, and records every target it paths to; a check that went
-     * through it left the navigation aimed at the walled-off bowl, and the next recompute walked there.
-     */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT, batch = BATCH)
     public static void aReachabilityCheckLeavesTheCurrentWalkAlone(GameTestHelper helper) {
         walledFloor(helper);
@@ -312,7 +294,9 @@ public final class ReachabilityGameTests {
         });
     }
 
-    /** No path can be built in mid-air (canUpdatePath), and that is not the same as a wall in the way. */
+    // -----------------------------------------------------------------------
+    // BOWL RETRIES
+    // -----------------------------------------------------------------------
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT, batch = BATCH)
     public static void aCivetInMidAirDoesNotWriteOffItsBowl(GameTestHelper helper) {
         walledFloor(helper);
@@ -330,11 +314,6 @@ public final class ReachabilityGameTests {
         });
     }
 
-    /**
-     * Pens side by side: the bowls in the next pens are nearer than its own. Only the nearest few get a
-     * pathfind per scan, so without remembering the ones that failed it re-checks the same walled-off
-     * bowls forever and never gets to its own. Tame, so it does not stroll into a different order.
-     */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT, batch = BATCH)
     public static void aCivetGetsPastNearerUnreachableBowlsToItsOwn(GameTestHelper helper) {
         walledFloor(helper);

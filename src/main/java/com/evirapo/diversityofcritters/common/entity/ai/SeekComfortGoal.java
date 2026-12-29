@@ -17,23 +17,6 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 
-/**
- * Walks an animal out of a temperature or humidity it does not like, toward a nearby spot where
- * both are better: another biome, or the area of an air conditioner or humidifier.
- *
- * <ul>
- *   <li>Wild animals always; tamed ones only while set to wander. Sitting or following the owner,
- *       the order wins.</li>
- *   <li>In mere stress, hunger and thirst come first. In danger, a hungry or thirsty animal first gets
- *       30 seconds to eat or drink (about one heart of danger damage), then the climate wins. Without
- *       that grace one whose only food lies in the danger would walk out on arrival, forever; without
- *       the limit one with no food in reach would never leave the danger.</li>
- *   <li>A destination must be strictly better than where the animal stands, so it never walks into
- *       something worse. Stepping into danger during a stroll triggers this goal and walks it out.</li>
- *   <li>With no better spot in reach, the search backs off (three cooldowns) so it never blocks
- *       eating or drinking and never oscillates.</li>
- * </ul>
- */
 public class SeekComfortGoal extends Goal {
 
     private static final int RANDOM_SAMPLES = 16;
@@ -70,16 +53,12 @@ public class SeekComfortGoal extends Goal {
             return false;
         }
         if (needy) {
-            // Hungry or thirsty in danger: first give the food and water goals (lower priority) the
-            // chance to eat or drink before walking away from them.
             if (needyInDangerSince < 0) needyInDangerSince = now;
             if (now - needyInDangerSince < FEEDING_GRACE_TICKS) return false;
         } else {
             needyInDangerSince = -1;
         }
 
-        // In mid-jump or mid-fall no path can be checked, and calling every spot unreachable would be
-        // a lie that sticks for 200 ticks: try again next tick instead.
         if (!Reachability.canPathNow(critter)) return false;
 
         int cooldown = DOCServerConfig.ecosystem().comfortScanCooldownTicks();
@@ -125,11 +104,6 @@ public class SeekComfortGoal extends Goal {
 
     private record Candidate(BlockPos pos, int score) {}
 
-    /**
-     * The reachable spot with the lowest climate score, below {@code here}: random ground positions
-     * in the search radius, plus the ground around every air conditioner and humidifier in it (a
-     * small appliance area is easy to miss by random sampling alone).
-     */
     private @Nullable BlockPos findBetterSpot(int here) {
         Level level = critter.level();
         BlockPos origin = critter.blockPosition();
@@ -171,7 +145,6 @@ public class SeekComfortGoal extends Goal {
         return null;
     }
 
-    /** First dry, open spot with firm ground under it, going down from {@code start}. */
     private static @Nullable BlockPos standingSpotBelow(Level level, BlockPos start) {
         BlockPos.MutableBlockPos pos = start.mutable();
         for (int i = 0; i < GROUND_SEARCH_DEPTH && pos.getY() > level.getMinBuildHeight(); i++) {

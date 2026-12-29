@@ -15,11 +15,6 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
 
-/**
- * A corpse's state: the prey category it came from (for a per-category look later), the meals left
- * and when it appeared.
- * The last portion eaten removes the block; so does age ({@code corpseRotSeconds}), eaten or not.
- */
 public class CorpseBlockEntity extends BlockEntity {
 
     private static final int ROT_CHECK_INTERVAL = 20;
@@ -32,7 +27,6 @@ public class CorpseBlockEntity extends BlockEntity {
         super(DOCBlockEntities.CORPSE_BE.get(), pos, state);
     }
 
-    /** Sets it up when it is placed (a kill, a command or a test). */
     public void init(TagKey<EntityType<?>> category, int portions, long bornGameTime) {
         this.category = category;
         this.portions = portions;
@@ -47,7 +41,6 @@ public class CorpseBlockEntity extends BlockEntity {
 
     public long bornGameTime() { return bornGameTime; }
 
-    /** Eats one portion, removing the corpse when it was the last. False if nothing was left. */
     public boolean takePortion() {
         if (level == null || portions <= 0) return false;
         portions--;
@@ -59,7 +52,6 @@ public class CorpseBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, CorpseBlockEntity be) {
         if (level.getGameTime() % ROT_CHECK_INTERVAL != 0) return;
         if (be.portions < 0) {
-            // Placed without init (e.g. /setblock): a fresh small rodent.
             be.init(DoCTags.EntityTypes.SMALL_RODENT, DOCServerConfig.ecosystem().corpsePortions(), level.getGameTime());
             return;
         }

@@ -68,6 +68,9 @@ public class LionEntity extends Animal {
         return pStack.is(Items.BEEF) || pStack.is(Items.COOKED_BEEF);
     }
 
+    // -----------------------------------------------------------------------
+    // GOALS
+    // -----------------------------------------------------------------------
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new LionFloatGoal());
         this.goalSelector.addGoal(2, new BreedGoal(this, 1.0D));
@@ -82,7 +85,6 @@ public class LionEntity extends Animal {
         this.targetSelector.addGoal(1, (new HurtByTargetGoal(this)).setAlertOthers());
     }
 
-    //attributes
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
@@ -90,6 +92,9 @@ public class LionEntity extends Animal {
                 .add(Attributes.ATTACK_DAMAGE, 2.0D);
     }
 
+    // -----------------------------------------------------------------------
+    // SYNCED DATA & SAVE
+    // -----------------------------------------------------------------------
     protected void defineSynchedData() {
         super.defineSynchedData();
         this.entityData.define(IS_MALE, true);
@@ -116,6 +121,9 @@ public class LionEntity extends Animal {
         this.entityData.set(IS_MALE, isMale);
     }
 
+    // -----------------------------------------------------------------------
+    // STATES
+    // -----------------------------------------------------------------------
     void clearStates() {
         this.setSleeping(false);
     }
@@ -141,6 +149,9 @@ public class LionEntity extends Animal {
 
     }
 
+    // -----------------------------------------------------------------------
+    // TICK & ANIMATION
+    // -----------------------------------------------------------------------
     @Override
     public void tick() {
         super.tick();
@@ -162,13 +173,16 @@ public class LionEntity extends Animal {
 
     private void setupAnimationStates() {
         if (this.idleAnimationTimeout <= 0) {
-            this.idleAnimationTimeout = 39;//this.random.nextInt(40) + 80;
+            this.idleAnimationTimeout = 39;
             this.idleAnimationState.start(this.tickCount);
         } else {
             --this.idleAnimationTimeout;
         }
     }
 
+    // -----------------------------------------------------------------------
+    // SPAWN & BREEDING
+    // -----------------------------------------------------------------------
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor pLevel, DifficultyInstance pDifficulty, MobSpawnType pReason, @Nullable SpawnGroupData pSpawnData, @Nullable CompoundTag pDataTag) {
         this.setIsMale(this.random.nextBoolean());
@@ -189,6 +203,9 @@ public class LionEntity extends Animal {
         return lion;
     }
 
+    // -----------------------------------------------------------------------
+    // CONTROLS & BASE GOAL
+    // -----------------------------------------------------------------------
     public class LionLookControl extends LookControl {
         public LionLookControl() {
             super(LionEntity.this);

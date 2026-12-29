@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 public class SquirrelRenderer <T extends SquirrelEntity> extends MobRenderer<T, HierarchicalModel<T>> {
 
     private static final ResourceLocation[] ADULT_TEXTURES = {
-        new ResourceLocation(DiversityOfCritters.MODID, "textures/entity/squirrel/squirrel.png") // 0: Dark red
+        new ResourceLocation(DiversityOfCritters.MODID, "textures/entity/squirrel/squirrel.png")
     };
     private static final ResourceLocation BABY_TEXTURE = new ResourceLocation(DiversityOfCritters.MODID,"textures/entity/squirrel/baby_squirrel.png");
 

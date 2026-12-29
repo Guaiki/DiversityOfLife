@@ -14,16 +14,6 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Beber de una masa de agua. Sustituye a {@link CritterDrinkGoal} en las especies que ya tienen la
- * cadena {@code drink_*} registrada.
- *
- * <p>La búsqueda de agua se conserva tal cual del goal anterior. Lo que desaparece es la máquina de
- * fases hecha a mano: el {@code isFinishing}/{@code finishingTimer < 5} que replicaba a ojo la
- * longitud del clip de salida, y el {@code (drinkTimer - 5) % 20 == 10} para los sorbos — ahora cada
- * sorbo es una repetición del bucle, así que el número de sorbos y la animación no pueden
- * desincronizarse.
- */
 public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
 
     private static final double MAX_DRINK_DIST_SQ = 1.2D;
@@ -34,13 +24,12 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
     private @Nullable BlockPos waterPos;
     private @Nullable BlockPos standPos;
 
-    /** Espera tras un barrido de waterholes sin resultado. */
     private static final int HOLE_SCAN_RETRY_TICKS = 160;
     private long nextHoleScanTick;
 
     public CritterDrinkChainGoal(DiverseCritter critter) {
         super(critter, "drink_enter", "drink_loop", "drink_exit");
-        repeat(2, 3);                       // dos o tres sorbos
+        repeat(2, 3);
         chance(0.3F);
         cooldown(100, 200);
         approach((float) Math.sqrt(MAX_DRINK_DIST_SQ), 1.2D);
@@ -51,9 +40,6 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
         if (mob.isNewborn() || !mob.isThirsty()) return false;
         this.waterPos = findWater();
         this.standPos = this.waterPos == null ? null : landNextTo(this.waterPos);
-        // Agua detras de una valla o al pie de un talud: sin camino la aproximacion se aborta y el
-        // goal se pasa el enfriamiento sin haber bebido. Mejor descartarla ya. canReach() y no
-        // "!= null": createPath devuelve un camino parcial hasta el punto mas cercano cuando no llega.
         if (this.standPos == null) return false;
         Path path = mob.getNavigation().createPath(this.standPos, 0);
         return path != null && path.canReach();
@@ -64,13 +50,11 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
         return this.waterPos != null && !mob.isInWater();
     }
 
-    /** Se camina hasta la orilla, no hasta el agua: meterse dentro rompería la pose de beber. */
     @Override
     protected @Nullable Vec3 approachTarget() {
         return this.standPos == null ? null : Vec3.atBottomCenterOf(this.standPos);
     }
 
-    /** Mirar y encarar el agua, no la casilla de tierra a la que hemos caminado. */
     @Override
     protected void tickActivity() {
         if (this.waterPos == null || phase() == Phase.APPROACH) return;
@@ -89,7 +73,6 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
         mob.setDrinkPos(this.waterPos);
     }
 
-    /** Un sorbo por pasada del bucle. */
     @Override
     protected void onLoopCycle() {
         mob.setThirst(mob.maxThirst());
@@ -104,8 +87,6 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
         this.waterPos = null;
         this.standPos = null;
     }
-
-    // --- Búsqueda de agua (idéntica a CritterDrinkGoal) ---
 
     private @Nullable BlockPos findWater() {
         BlockPos best = null;
@@ -130,9 +111,6 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
             }
         }
         if (best == null && mob.level().getGameTime() >= nextHoleScanTick) {
-            // Un charco (waterhole) de una casilla casi nunca sale en el muestreo aleatorio. El barrido
-            // lee miles de bloques y shouldStart() se evalúa cada pocos ticks mientras tiene sed, así
-            // que tras uno vacío se espera antes de repetirlo.
             best = DrinkSources.nearestDrinkableBlock(mob.level(), mob.blockPosition(), range / 2, 4,
                     hole -> landNextTo(hole) != null);
             if (best == null) nextHoleScanTick = mob.level().getGameTime() + HOLE_SCAN_RETRY_TICKS;
@@ -140,16 +118,6 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
         return best;
     }
 
-    /**
-     * Donde ponerse de pie para beber de {@code pos}, o {@code null} si no hay sitio (o no es agua).
-     *
-     * <p>Antes devolvia la casilla de al lado que no tuviera fluido, y en una orilla natural esa
-     * casilla es <b>la propia tierra de la orilla</b>: un bloque solido a la altura del agua. La
-     * aproximacion mandaba al bicho dentro de ese bloque, la navegacion no encontraba camino y la
-     * actividad se abortaba en el acto, asi que de un rio o un lago solo bebia de casualidad. Ahora se
-     * busca una casilla donde quepa de pie: al nivel del agua si la orilla es llana (un cubo vaciado
-     * en el suelo), o un bloque mas arriba si la orilla es un talud.
-     */
     private @Nullable BlockPos landNextTo(BlockPos pos) {
         if (!DrinkSources.isDrinkable(mob.level(), pos)) return null;
         for (Direction dir : HORIZONTALS) {
@@ -160,7 +128,6 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
         return null;
     }
 
-    /** Pies y cabeza en aire seco, y suelo firme debajo. */
     private boolean canStandAt(BlockPos feet) {
         Level level = mob.level();
         BlockPos head = feet.above();

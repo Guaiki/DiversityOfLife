@@ -5,14 +5,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
 
-/**
- * Handles the HANG enrichment behavior: when the civet is already on a wall
- * (placed there by pathfinding), there is a small random chance it pauses
- * and hangs in place for a while before continuing.
- *
- * This goal no longer searches for walls or drives climbing —
- * that is now handled entirely by CritterNodeEvaluator + CivetMoveControl.
- */
 public class CivetClimbGoal extends Goal {
     private final CivetEntity civet;
 
@@ -26,9 +18,6 @@ public class CivetClimbGoal extends Goal {
 
     public CivetClimbGoal(CivetEntity civet, double speed, int searchRadius) {
         this.civet = civet;
-        // LOOK además de MOVE: sin él, LookAtPlayerGoal y RandomLookAroundGoal siguen corriendo
-        // mientras la civeta cuelga del tronco, y con LookAtAdditive dibujando la cabeza eso se ve
-        // como un temblor. Spec §5.
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 

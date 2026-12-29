@@ -54,7 +54,6 @@ public class SquirrelEatLeavesGoal extends Goal {
         leavesPos = findNearestLeavesBlock();
         if (leavesPos == null) return false;
 
-        // Pre-check that a path exists before committing
         if (squirrel.getNavigation().createPath(leavesPos, 0) == null) {
             leavesPos = null;
             return false;

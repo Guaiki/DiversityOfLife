@@ -19,7 +19,6 @@ public class DiversityMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        // AHORA PROTEGEMOS CUALQUIER MIXIN QUE ESTÉ EN EL PAQUETE "compat" Y TENGA "Carry" EN EL NOMBRE
         if (mixinClassName.contains("compat.Carry")) {
             boolean isCarryOnLoaded = FMLLoader.getLoadingModList().getModFileById("carryon") != null;
             return isCarryOnLoaded;

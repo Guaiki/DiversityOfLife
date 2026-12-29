@@ -25,14 +25,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/**
- * The wild population hooks with real critters, headless: {@code gradlew runGameTestServer}.
- *
- * <p>The population is global to the world and the game test server runs every test at once, so
- * they must not step on each other's numbers. Tests that finish within their own method run
- * atomically on the server thread and can share the civet. The two birth tests wait for ticks to
- * pass, so each gets a species of its own that nothing else touches: the squirrel and the sifaka.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class WildPopulationGameTests {
@@ -59,7 +51,6 @@ public final class WildPopulationGameTests {
         return helper.getLevel().getServer();
     }
 
-    /** Puts a species at a known value, away from floor, cap and the endangered line. */
     private static WildPopulation start(GameTestHelper helper, DOCSpecies species) {
         floor(helper);
         WildPopulation population = WildPopulation.get(server(helper));
@@ -83,17 +74,10 @@ public final class WildPopulationGameTests {
         helper.assertTrue(actual == expected, what + ": expected " + expected + ", got " + actual);
     }
 
-    /**
-     * Clears the arena before passing. A critter left alive wanders off its 10x10 floor into the
-     * neighbouring tests, and the mantle tests are precise enough to fail on a stranger in the way.
-     * Removed by /kill rules, so it does not count against the population.
-     */
     private static void done(GameTestHelper helper) {
         helper.killAllEntities();
         helper.succeed();
     }
-
-    // --- Single-tick tests, all on the civet.
 
     @GameTest(template = ARENA)
     public static void tamingAWildAnimalSubtractsOnce(GameTestHelper helper) {
@@ -149,7 +133,6 @@ public final class WildPopulationGameTests {
         done(helper);
     }
 
-    /** Builds a civet the way /summon and other mods do: by loading it from NBT. Not added to the world. */
     private static DiverseCritter loadCivet(GameTestHelper helper, CompoundTag tag) {
         tag.putString("id", "diversityofcritters:civet");
         Entity entity = EntityType.loadEntityRecursive(tag, helper.getLevel(), e -> e);
@@ -169,7 +152,6 @@ public final class WildPopulationGameTests {
     public static void untameAnimalsSavedBeforeTheFlagAreWild(GameTestHelper helper) {
         floor(helper);
         CompoundTag saved = new CompoundTag();
-        // A critter saved by an older version: it has the mod's state but not DOCInWild.
         saved.putInt("DiverseAge", 0);
         saved.putInt("Hunger", 100);
         helper.assertTrue(loadCivet(helper, saved).isInWild(),
@@ -188,12 +170,6 @@ public final class WildPopulationGameTests {
         done(helper);
     }
 
-    // --- Births: they span ticks, so each owns a species.
-
-    /**
-     * A pregnant female about to give birth, wild or owned by {@code owner}. Waits for the baby and
-     * checks how it was born and what it did to the population.
-     */
     private static <T extends DiverseCritter> void birth(GameTestHelper helper, EntityType<T> type,
                                                          DOCSpecies species, @Nullable Player owner,
                                                          int expectedPopulation) {

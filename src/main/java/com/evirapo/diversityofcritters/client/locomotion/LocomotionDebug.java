@@ -39,25 +39,6 @@ import org.slf4j.Logger;
 
 import java.util.Locale;
 
-/**
- * Debug tools for the locomotion rigs.
- *
- * <ul>
- *   <li><b>Overlay</b> (F6): in the world, per foot, the animated sole (yellow), the ground read
- *       under it (green when the foot carries weight, red when it does not) and the corrected sole
- *       (cyan). On screen, the numbers for the critter under the crosshair or the nearest one.</li>
- *   <li><b>Dump</b> (F7): writes the same numbers for every rigged critter nearby to the log.</li>
- *   <li><b>Bypass</b> (F9): fades every rig out, to compare against the pose as animated.</li>
- *   <li><b>Pin</b> (F10): anchors each rig's first leg where its sole is, to check that an
- *       anchored foot stays put in the world (magenta cross) while the body moves.</li>
- *   <li><b>Mantle</b> (with the overlay): the face, lip and top being climbed; a cross per anchored
- *       paw, green when reached and red when short; the body's pivot in orange. The panel adds
- *       phase, progress, pitch, arch and the lip's height against the critter's reach.</li>
- * </ul>
- *
- * <p>The keys are bound by default only in a development environment; in a release build they
- * exist in the controls menu, unbound.
- */
 @OnlyIn(Dist.CLIENT)
 public final class LocomotionDebug {
 
@@ -73,12 +54,14 @@ public final class LocomotionDebug {
 
     private static final LedgeSample LEDGE = new LedgeSample();
     private static final MantleState MANTLE = new MantleState();
-    /** A paw within this of its anchor, in model units, counts as there. */
     private static final float REACHED = 0.25f;
 
     private LocomotionDebug() {
     }
 
+    // -----------------------------------------------------------------------
+    // KEYS & REGISTRATION
+    // -----------------------------------------------------------------------
     private static KeyMapping key(String name, int devKey) {
         final int key = FMLEnvironment.production ? InputConstants.UNKNOWN.getValue() : devKey;
         return new KeyMapping("key." + DiversityOfCritters.MODID + ".locomotion." + name,
@@ -99,6 +82,9 @@ public final class LocomotionDebug {
         }
     }
 
+    // -----------------------------------------------------------------------
+    // EVENTS
+    // -----------------------------------------------------------------------
     @Mod.EventBusSubscriber(modid = DiversityOfCritters.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
     public static final class Events {
         private static boolean dumpNextFrame;
@@ -124,7 +110,6 @@ public final class LocomotionDebug {
                 say("Locomotion pin " + (LocomotionDebugFlags.pin ? "on: first leg anchored where it stands" : "off"));
             }
             if (dumpNextFrame) {
-                // The capture requested last tick has had a frame to fill in.
                 dumpNextFrame = false;
                 LocomotionDebugFlags.captureOnce = false;
                 dump();
@@ -161,7 +146,6 @@ public final class LocomotionDebug {
                     mark(poseStack, lines, leg.debugCorrectedSoleX, leg.debugCorrectedSoleY, leg.debugCorrectedSoleZ,
                             MARK * 0.7, 0.2f, 1.0f, 1.0f);
                     if (leg.anchorWeight > 0.0f) {
-                        // Magenta when pinned, else green when the paw gets there and red when short.
                         final boolean reached = Math.abs(leg.anchorShortfall) < REACHED;
                         final float r = leg.debugPinned ? 1.0f : reached ? 0.2f : 1.0f;
                         final float g = leg.debugPinned ? 0.2f : reached ? 1.0f : 0.2f;
@@ -203,13 +187,15 @@ public final class LocomotionDebug {
         }
     }
 
+    // -----------------------------------------------------------------------
+    // DRAWING
+    // -----------------------------------------------------------------------
     private static void mark(PoseStack poseStack, VertexConsumer lines, double x, double y, double z, double size,
                              float r, float g, float b) {
         LevelRenderer.renderLineBox(poseStack, lines,
                 new AABB(x - size, y - size, z - size, x + size, y + size, z + size), r, g, b, 1.0f);
     }
 
-    /** Three thin bars through a point, one per axis. */
     private static void cross(PoseStack poseStack, VertexConsumer lines, double x, double y, double z, double size,
                               float r, float g, float b) {
         final double thin = size * 0.05;
@@ -218,10 +204,6 @@ public final class LocomotionDebug {
         LevelRenderer.renderLineBox(poseStack, lines, new AABB(x - thin, y - thin, z - size, x + thin, y + thin, z + size), r, g, b, 1.0f);
     }
 
-    /**
-     * Probes for a ledge ahead of the critter. Uses the civet's profile until each rig carries its
-     * own. Render thread only: the result is shared.
-     */
     private static LedgeSample ledge(Entity entity) {
         final float yaw = entity instanceof LivingEntity living ? living.yBodyRot : entity.getYRot();
         LedgeSampler.sample(entity.level(), entity.position(), yaw, entity.getBbWidth() * 0.5f,
@@ -229,12 +211,6 @@ public final class LocomotionDebug {
         return LEDGE;
     }
 
-    /**
-     * While mantling, the ledge as the mantle knows it: the probe no longer sees the wall once the
-     * body has risen past it. Face in blue from where the body started, lip in white, top in green.
-     *
-     * @return false when there is no mantle to draw
-     */
     private static boolean drawMantle(PoseStack poseStack, VertexConsumer lines, Entity entity) {
         if (!(entity instanceof ILocomotionSubject subject) || !subject.readMantle(MANTLE)) {
             return false;
@@ -265,7 +241,6 @@ public final class LocomotionDebug {
         return true;
     }
 
-    /** Lip height against what the critter reaches without a hop, while mantling. */
     private static String describeReach(Entity entity) {
         if (!(entity instanceof ILocomotionSubject subject) || !subject.readMantle(MANTLE)) {
             return "";
@@ -276,7 +251,6 @@ public final class LocomotionDebug {
         return String.format(Locale.ROOT, "  lip +%.2f / reach %.2f%s", lip, reach, lip > reach ? " HOP" : "");
     }
 
-    /** The wall's face across the body's width, and its lip: green if it can be mantled, orange if not. */
     private static void drawLedge(PoseStack poseStack, VertexConsumer lines, Entity entity) {
         final LedgeSample s = ledge(entity);
         if (!s.hasWall()) {
@@ -317,7 +291,9 @@ public final class LocomotionDebug {
                 s.continuesUp ? "  climbs on" : "");
     }
 
-    /** The critter under the crosshair, or else the nearest rigged one. */
+    // -----------------------------------------------------------------------
+    // TARGET & TEXT
+    // -----------------------------------------------------------------------
     private static @Nullable Entity target() {
         final Minecraft minecraft = Minecraft.getInstance();
         final Entity looked = minecraft.crosshairPickEntity;

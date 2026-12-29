@@ -35,8 +35,6 @@ public class CivetDebugCommand {
             mantle.then(Commands.literal(direction.getName())
                     .executes(context -> mantle(context.getSource(), direction)));
         }
-        // Slow motion for the ledge climb alone: /civet_debug mantle_speed 0.2 plays mantles at a
-        // fifth of their pace; the critter walks, eats and turns at the game's as usual.
         var mantleSpeed = Commands.literal("mantle_speed")
                 .executes(context -> mantleSpeed(context.getSource()))
                 .then(Commands.argument("speed", FloatArgumentType.floatArg(
@@ -64,7 +62,6 @@ public class CivetDebugCommand {
         return 1;
     }
 
-    /** Every civet within 10 blocks of the command's source. */
     private static List<CivetEntity> civetsInRange(CommandSourceStack source) {
         Vec3 pos = source.getPosition();
         return source.getLevel().getEntitiesOfClass(
@@ -74,7 +71,6 @@ public class CivetDebugCommand {
         );
     }
 
-    /** The civet nearest the command's source, within 10 blocks, or null (after saying so). */
     private static CivetEntity nearest(CommandSourceStack source) {
         Vec3 pos = source.getPosition();
         List<CivetEntity> civets = civetsInRange(source);
@@ -90,10 +86,6 @@ public class CivetDebugCommand {
                 .orElse(civets.get(0));
     }
 
-    /**
-     * Makes the nearest critter that can climb a ledge (civet, squirrel...) mantle the one in front
-     * of it, turning it to {@code direction} first if given. Repeatable captures for tuning.
-     */
     private static int mantle(CommandSourceStack source, Direction direction) {
         Vec3 pos = source.getPosition();
         DiverseCritter civet = source.getLevel().getEntitiesOfClass(DiverseCritter.class,
@@ -150,7 +142,9 @@ public class CivetDebugCommand {
 
         send(source, "§e=== CIVET DEBUG [" + civet.getId() + "] ===");
 
-        // --- POSITION & PHYSICS ---
+        // -----------------------------------------------------------------------
+        // POSITION & PHYSICS
+        // -----------------------------------------------------------------------
         send(source, "§bPOS: " + fmt(civet.getX()) + " " + fmt(civet.getY()) + " " + fmt(civet.getZ()));
         Vec3 vel = civet.getDeltaMovement();
         send(source, "§bVEL: dx=" + fmt(vel.x) + " dy=" + fmt(vel.y) + " dz=" + fmt(vel.z));
@@ -158,12 +152,13 @@ public class CivetDebugCommand {
                 + "  hCollision=" + civet.horizontalCollision
                 + "  vCollision=" + civet.verticalCollision);
 
-        // Block below
         BlockPos below = civet.blockPosition().below();
         String belowBlock = source.getLevel().getBlockState(below).getBlock().getDescriptionId();
         send(source, "§bblockBelow: " + belowBlock + " @ " + below);
 
-        // --- CLIMB STATE ---
+        // -----------------------------------------------------------------------
+        // CLIMB STATE
+        // -----------------------------------------------------------------------
         send(source, "§dclimbState: " + climbStateName(civet.getClimbState())
                 + "  isClimbing=" + civet.isClimbing()
                 + "  isClimbingDown=" + civet.isClimbingDown()
@@ -171,7 +166,6 @@ public class CivetDebugCommand {
         send(source, "§dhasAdjacentClimbable=" + civet.hasAdjacentClimbableBlock()
                 + "  mantling=" + civet.isMantling());
 
-        // Check each probe direction manually for detail
         AABB box = civet.getBoundingBox();
         double probeDistance = 0.3D;
         int footY = net.minecraft.util.Mth.floor(box.minY);
@@ -194,13 +188,14 @@ public class CivetDebugCommand {
             + " -Z=" + isClimbable(source, civet, new BlockPos(net.minecraft.util.Mth.floor(cx), footY-1, net.minecraft.util.Mth.floor(cz - halfD - probeDistance)));
         send(source, probeResultM1);
 
-        // Block directly below (climbable column check)
         BlockPos directBelow = new BlockPos(net.minecraft.util.Mth.floor(civet.getX()), footY - 1, net.minecraft.util.Mth.floor(civet.getZ()));
         boolean belowIsClimbable = source.getLevel().getBlockState(directBelow)
                 .is(com.evirapo.diversityofcritters.misc.tags.DoCTags.Blocks.CIVET_CLIMBABLE);
         send(source, "§dblockDirectlyBelow climbable=" + belowIsClimbable + " @ " + directBelow);
 
-        // --- NAVIGATION ---
+        // -----------------------------------------------------------------------
+        // NAVIGATION
+        // -----------------------------------------------------------------------
         Path path = civet.getNavigation().getPath();
         send(source, "§anav.isDone=" + civet.getNavigation().isDone()
                 + "  canUpdate(sim)=" + (civet.isClimbing() || civet.onGround()));
@@ -213,7 +208,6 @@ public class CivetDebugCommand {
             send(source, "§aPATH: " + nodeCount + " nodes  nextIdx=" + nextIdx
                     + "  reached=" + path.canReach());
 
-            // Print all nodes (up to 12)
             int limit = Math.min(nodeCount, 12);
             int refY = nodeCount > 0 ? path.getNode(0).y : (int) civet.getY();
             for (int i = 0; i < limit; i++) {
@@ -229,7 +223,9 @@ public class CivetDebugCommand {
             if (end != null) send(source, "§aTARGET: (" + end.x + "," + end.y + "," + end.z + ")");
         }
 
-        // --- GOALS ---
+        // -----------------------------------------------------------------------
+        // GOALS
+        // -----------------------------------------------------------------------
         send(source, "§6Active goals:");
         civet.goalSelector.getRunningGoals().limit(5).forEach(goal -> {
             String extra = "";
@@ -260,11 +256,6 @@ public class CivetDebugCommand {
         return 1;
     }
 
-    /**
-     * Por que un critter no arranca a cavar o aranarse. Replica las puertas de
-     * {@code CritterDigDirtChainGoal.shouldStart()} y {@code CritterScratchLogChainGoal.shouldStart()}
-     * en el mismo orden, para que "no hace nada" deje de ser una conjetura.
-     */
     private static void activityGates(CommandSourceStack source, CivetEntity civet) {
         send(source, "§e--- ACTIVITY GATES (dig / scratch) ---");
 
@@ -317,7 +308,6 @@ public class CivetDebugCommand {
                 + " digTgt=" + c.getDigTarget() + " scrTgt=" + c.getScratchTarget();
     }
 
-    /** Misma busqueda que CritterDigDirtChainGoal.findDirtBlock. */
     private static BlockPos findDirt(CivetEntity civet, Set<BlockPos> claimed) {
         BlockPos origin = civet.blockPosition();
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4, -1, -4), origin.offset(4, 1, 4))) {
@@ -329,7 +319,6 @@ public class CivetDebugCommand {
         return null;
     }
 
-    /** Misma busqueda que CritterScratchLogChainGoal.findNearestLog, con su casilla de apoyo. */
     private static BlockPos findLog(CivetEntity civet, Set<BlockPos> claimed) {
         BlockPos origin = civet.blockPosition();
         BlockPos best = null;

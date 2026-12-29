@@ -37,10 +37,8 @@ public class FindDigBoxGoal extends Goal {
     private boolean isFinishing = false;
     private int finishingTimer = 0;
 
-    // Cada barrido cuesta hasta MAX_PATH_CHECKS pathfindings: no se repite en cada canUse().
     private long lastScanTime = -999;
 
-    // Cajas que no se alcanzaron hace poco: el siguiente barrido sigue por los de detrás.
     private final Reachability.Unreachable unreachable = new Reachability.Unreachable();
     private static final int SCAN_INTERVAL_TICKS = 20;
 
@@ -62,15 +60,11 @@ public class FindDigBoxGoal extends Goal {
         if (now - lastScanTime < SCAN_INTERVAL_TICKS) return false;
         lastScanTime = now;
 
-        // Saltarse las cajas que ya tiene apartadas otro critter: si la mas cercana esta ocupada se
-        // coge la siguiente, y si no queda ninguna libre este goal cede y le toca a cavar en tierra.
-        // De las libres, la mas cercana a la que se llegue andando.
         boxPos = Reachability.nearestReachable(critter,
                 findValidDigBoxes(CritterClaims.digClaims(critter, searchRadius * 2.0D)),
                 Function.identity(), 1, pathRange(), unreachable);
         if (boxPos == null) return false;
 
-        // Reservar al elegir, no al llegar: durante el camino es cuando otro critter buscaria.
         this.digger.setDigTarget(boxPos);
         return true;
     }
@@ -94,10 +88,6 @@ public class FindDigBoxGoal extends Goal {
         if (boxPos != null) navigateToBox();
     }
 
-    /**
-     * False si ya no hay camino completo hasta la caja: le han puesto una pared delante a mitad de
-     * camino. En pleno salto no se puede recalcular y se sigue con la ruta que hubiera.
-     */
     private boolean navigateToBox() {
         return Reachability.repath(critter, boxPos, 1, pathRange(), speed) != Reachability.Repath.UNREACHABLE;
     }
@@ -137,8 +127,6 @@ public class FindDigBoxGoal extends Goal {
         if (!isOnTop) {
             setCritterDigging(false);
             if (!critter.getNavigation().isInProgress() && !navigateToBox()) {
-                // Le han puesto una pared delante a mitad de camino: soltar la caja (stop() libera la
-                // reserva) en vez de empujarla.
                 unreachable.add(boxPos, critter.level().getGameTime());
                 this.stop();
                 return;
@@ -195,7 +183,6 @@ public class FindDigBoxGoal extends Goal {
         }
     }
 
-    /** Las cajas con items y sin reserva; cuál se alcanza lo decide {@link Reachability}. */
     private List<BlockPos> findValidDigBoxes(Set<BlockPos> claimed) {
         BlockPos origin = critter.blockPosition();
         List<BlockPos> boxes = new ArrayList<>();

@@ -25,7 +25,6 @@ public enum HumidityTier {
         return values[Math.max(0, Math.min(values.length - 1, id))];
     }
 
-    /** Downfall vanilla: 0.0 (desierto) a 1.0 (jungla). */
     public static HumidityTier fromDownfall(float downfall) {
         if (downfall < 0.05F) return ARID;
         if (downfall < 0.2F) return DRY;
@@ -36,7 +35,6 @@ public enum HumidityTier {
         return SATURATED;
     }
 
-    /** 0 = dentro del rango (Confort), 1 = Estrés, 2+ = Peligro */
     public int distanceOutside(HumidityTier min, HumidityTier max) {
         if (this.ordinal() < min.ordinal()) return min.ordinal() - this.ordinal();
         if (this.ordinal() > max.ordinal()) return this.ordinal() - max.ordinal();

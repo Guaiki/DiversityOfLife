@@ -24,23 +24,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Centralised evaluation of the natural spawn rules.
- *
- * The three {@code checkXxxSpawnRules} methods delegate here.
- *
- * The filters live in {@link #CHECKS}, ordered from cheap to expensive. The spawner walks them
- * short-circuiting on the first failure; {@code /doc_spawn here} walks the same list without
- * short-circuiting, so it can show the state of all of them. Because both share one list, the
- * diagnostic can never drift from what the spawner actually does.
- *
- * Careful: this is also called from the chunk generation threads, so every piece of mutable state
- * in here has to be thread-safe.
- */
 public final class SpawnRuleEngine {
 
-    // Tree scan for arboreal species. Sparse sampling with an early exit: in a forest it hits
-    // on almost the first block.
     private static final int TREE_SCAN_RADIUS = 9;
     private static final int TREE_SCAN_STEP = 3;
     private static final int TREE_SCAN_HEIGHT = 8;
@@ -57,11 +42,10 @@ public final class SpawnRuleEngine {
         }
     }
 
-    // ==============================
-    //       FILTER CHAIN
-    // ==============================
+    // -----------------------------------------------------------------------
+    // FILTER CHAIN
+    // -----------------------------------------------------------------------
 
-    /** One filter. Returns null when it passes, or the rejection when it fails. */
     @FunctionalInterface
     private interface Check {
         @Nullable SpawnCheckResult test(DOCSpecies species, Snapshot cfg, LevelAccessor level, BlockPos pos);
@@ -80,21 +64,14 @@ public final class SpawnRuleEngine {
             new NamedCheck("group density",  SpawnRuleEngine::checkDensity)
     );
 
-    // ==============================
-    //       SPAWNER API
-    // ==============================
+    // -----------------------------------------------------------------------
+    // SPAWNER API
+    // -----------------------------------------------------------------------
 
-    /**
-     * Evaluates whether a species may appear at a position.
-     *
-     * @return the verdict. The spawner only needs {@link SpawnCheckResult#allowed()}.
-     */
     public static SpawnCheckResult evaluate(DOCSpecies species, LevelAccessor level,
                                             MobSpawnType spawnType, BlockPos pos, RandomSource random) {
         SpawnCheckResult result = run(species, level, spawnType, pos, random);
 
-        // Only record when someone turned tracing on: without this we would pay one allocation
-        // per call on a path walked hundreds of times per tick.
         if (!TRACING.isEmpty() && TRACING.contains(species)) {
             record(species, result);
         }
@@ -105,8 +82,6 @@ public final class SpawnRuleEngine {
     private static SpawnCheckResult run(DOCSpecies species, LevelAccessor level,
                                         MobSpawnType spawnType, BlockPos pos, RandomSource random) {
 
-        // We only gate natural spawning. Eggs, spawners, /summon and breeding always pass:
-        // blocking those would break gameplay and creative mode.
         if (spawnType != MobSpawnType.NATURAL && spawnType != MobSpawnType.CHUNK_GENERATION) {
             return SpawnCheckResult.of(species, SpawnRejectReason.BYPASS_EXPLICIT, pos, spawnType.name());
         }
@@ -121,7 +96,6 @@ public final class SpawnRuleEngine {
         return roll(species, cfg, pos, random);
     }
 
-    /** Final roll, modulated by the wild population (or by the debug override). */
     private static SpawnCheckResult roll(DOCSpecies species, Snapshot cfg, BlockPos pos, RandomSource random) {
         int population = WildPopulation.cachedPopulation(species);
         double chanceBase = cfg.spawnChance();
@@ -138,13 +112,10 @@ public final class SpawnRuleEngine {
         );
     }
 
-    // ==============================
-    //       CHANCE OVERRIDE (debug)
-    // ==============================
+    // -----------------------------------------------------------------------
+    // CHANCE OVERRIDE (debug)
+    // -----------------------------------------------------------------------
 
-    // Temporary override of a species' final chance, set by /doc_spawn chance|max.
-    // Not persisted and it never touches the TOML: it exists to test at runtime without editing
-    // files. Copy-on-write, like the counter cache, because it is read from the worldgen threads.
     private static final double NO_OVERRIDE = -1.0D;
     private static volatile double[] chanceOverrides = freshOverrides();
 
@@ -154,14 +125,12 @@ public final class SpawnRuleEngine {
         return array;
     }
 
-    /** @param chance 0.0-1.0, or a negative value to remove the override. */
     public static void setChanceOverride(DOCSpecies species, double chance) {
         double[] updated = chanceOverrides.clone();
         updated[species.ordinal()] = chance < 0.0D ? NO_OVERRIDE : chance;
         chanceOverrides = updated;
     }
 
-    /** @return the active override, or a negative value when there is none. */
     public static double chanceOverride(DOCSpecies species) {
         return chanceOverrides[species.ordinal()];
     }
@@ -170,26 +139,19 @@ public final class SpawnRuleEngine {
         return chanceOverrides[species.ordinal()] >= 0.0D;
     }
 
-    /** Called when the server stops: overrides do not survive the session. */
     public static void clearChanceOverrides() {
         chanceOverrides = freshOverrides();
     }
 
-    /**
-     * The chance actually used in the roll.
-     *
-     * When an override is set it replaces the formula's result, so the population is ignored while
-     * it is in place. That is deliberate, so that "set it to 100%" means exactly that.
-     */
     private static double effectiveChance(DOCSpecies species, double chanceBase, int population) {
         double override = chanceOverrides[species.ordinal()];
         if (override >= 0.0D) return override;
         return SpawnBonusFormula.finalChance(chanceBase, population);
     }
 
-    // ==============================
-    //       FILTERS
-    // ==============================
+    // -----------------------------------------------------------------------
+    // FILTERS
+    // -----------------------------------------------------------------------
 
     private static @Nullable SpawnCheckResult checkEnabled(DOCSpecies species, Snapshot cfg,
                                                            LevelAccessor level, BlockPos pos) {
@@ -197,7 +159,6 @@ public final class SpawnRuleEngine {
         return SpawnCheckResult.of(species, SpawnRejectReason.DISABLED, pos, "enabled = false");
     }
 
-    /** During chunk generation the level is still a ServerLevelAccessor. */
     private static @Nullable SpawnCheckResult checkDimension(DOCSpecies species, Snapshot cfg,
                                                              LevelAccessor level, BlockPos pos) {
         if (!(level instanceof ServerLevelAccessor serverLevel)) return null;
@@ -240,7 +201,6 @@ public final class SpawnRuleEngine {
         };
     }
 
-    /** The free space above is already checked by SpawnPlacements.Type.ON_GROUND. */
     private static @Nullable SpawnCheckResult checkGround(DOCSpecies species, Snapshot cfg,
                                                           LevelAccessor level, BlockPos pos) {
         BlockPos below = pos.below();
@@ -251,7 +211,6 @@ public final class SpawnRuleEngine {
                 ground.getBlock().getDescriptionId());
     }
 
-    /** The squirrel's arboreal requirement: with no logs nearby it has nowhere to live. */
     private static @Nullable SpawnCheckResult checkTrees(DOCSpecies species, Snapshot cfg,
                                                          LevelAccessor level, BlockPos pos) {
         if (species != DOCSpecies.SQUIRREL) return null;
@@ -261,7 +220,6 @@ public final class SpawnRuleEngine {
                 "none within " + TREE_SCAN_RADIUS);
     }
 
-    /** The most expensive filter, which is why it runs last before the roll. */
     private static @Nullable SpawnCheckResult checkDensity(DOCSpecies species, Snapshot cfg,
                                                            LevelAccessor level, BlockPos pos) {
         int radius = DOCServerConfig.globals().groupCheckRadius();
@@ -272,7 +230,6 @@ public final class SpawnRuleEngine {
                 nearby + " within " + radius + " (max " + cfg.groupMax() + ")");
     }
 
-    /** Looks for logs in a sparse sample around the position, exiting early on the first hit. */
     private static boolean hasTreesNearby(LevelAccessor level, BlockPos pos) {
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
@@ -280,8 +237,6 @@ public final class SpawnRuleEngine {
             for (int dz = -TREE_SCAN_RADIUS; dz <= TREE_SCAN_RADIUS; dz += TREE_SCAN_STEP) {
                 cursor.set(pos.getX() + dx, pos.getY(), pos.getZ() + dz);
 
-                // During chunk generation the level only exposes a window of chunks: reading
-                // outside it would error, so we skip the column.
                 if (!level.hasChunkAt(cursor)) continue;
 
                 for (int dy = 0; dy <= TREE_SCAN_HEIGHT; dy += TREE_SCAN_HEIGHT_STEP) {
@@ -294,25 +249,17 @@ public final class SpawnRuleEngine {
         return false;
     }
 
-    /**
-     * Counts animals of the species within a radius.
-     *
-     * During chunk generation it returns 0: WorldGenRegion.getEntities() always hands back an empty
-     * list. That is the correct behaviour, the density cap only makes sense in a live world.
-     */
     private static int countNearby(DOCSpecies species, LevelAccessor level, BlockPos pos, int radius) {
         AABB box = new AABB(pos).inflate(radius);
         return level.getEntitiesOfClass(species.entityClass(), box).size();
     }
 
-    // ==============================
-    //       DIAGNOSTICS (/doc_spawn here)
-    // ==============================
+    // -----------------------------------------------------------------------
+    // DIAGNOSTICS (/doc_spawn here)
+    // -----------------------------------------------------------------------
 
-    /** One line of the {@code /doc_spawn here} report. */
     public record DiagnosticLine(String label, boolean passed, String detail) {}
 
-    /** The full report: every filter evaluated, without short-circuiting. */
     public record SpawnDiagnostic(DOCSpecies species, BlockPos pos, List<DiagnosticLine> lines,
                                   @Nullable SpawnRejectReason firstFailure,
                                   double chanceBase, double bonus, double chanceFinal, int population) {
@@ -322,12 +269,6 @@ public final class SpawnRuleEngine {
         }
     }
 
-    /**
-     * Evaluates every filter at a position without stopping at the first failure.
-     *
-     * It does not roll the dice: it reports the chance that would be used. Meant to answer
-     * "why is nothing spawning here?" at a glance.
-     */
     public static SpawnDiagnostic diagnose(DOCSpecies species, LevelAccessor level, BlockPos pos) {
         Snapshot cfg = species.settings();
 
@@ -352,7 +293,6 @@ public final class SpawnRuleEngine {
                 effectiveChance(species, cfg.spawnChance(), population), population);
     }
 
-    /** The concrete value observed by a filter that passed, so the report says more than "OK". */
     private static String describePass(String label, DOCSpecies species, Snapshot cfg,
                                        LevelAccessor level, BlockPos pos) {
         int radius = DOCServerConfig.globals().groupCheckRadius();
@@ -373,9 +313,9 @@ public final class SpawnRuleEngine {
         };
     }
 
-    // ==============================
-    //       TRACE (/doc_spawn why)
-    // ==============================
+    // -----------------------------------------------------------------------
+    // TRACE (/doc_spawn why)
+    // -----------------------------------------------------------------------
 
     public static void setTracing(DOCSpecies species, boolean enabled) {
         if (enabled) {
@@ -390,7 +330,6 @@ public final class SpawnRuleEngine {
         return TRACING.contains(species);
     }
 
-    /** A copy of the last recorded attempts, newest first. */
     public static List<SpawnCheckResult> trace(DOCSpecies species) {
         Deque<SpawnCheckResult> buffer = TRACE.get(species);
         synchronized (buffer) {

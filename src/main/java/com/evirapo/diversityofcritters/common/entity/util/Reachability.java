@@ -15,34 +15,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-/**
- * Elegir objetivos (bowls, digboxes, troncos) a los que el critter puede llegar andando.
- *
- * <p>"Llegar" es {@code path.canReach()}, no {@code path != null}: cuando no hay camino,
- * {@code createPath} devuelve uno parcial hasta el punto más cercano, que con una pared en medio es
- * la propia pared. Los goals que se conformaban con eso dejaban al critter empujándola sin fin.
- *
- * <p>Lo que cuenta como camino lo decide el navegador del mob, escalada incluida (ver
- * {@code DiverseCritter.canClimb()}).
- */
 public final class Reachability {
 
-    /**
-     * Cuántos candidatos sin descartar, del más cercano al más lejano, se prueban por búsqueda. Cada
-     * prueba es un pathfinding completo; los que fallan se recuerdan en {@link Unreachable}, así que el
-     * siguiente barrido sigue por los de detrás en vez de repetir los mismos.
-     */
     public static final int MAX_PATH_CHECKS = 3;
 
     private Reachability() {
     }
 
-    /** Si ahora se puede trazar una ruta. En pleno salto o caída no, y eso no dice nada del objetivo. */
     public static boolean canPathNow(Mob mob) {
         return !(mob.getNavigation() instanceof CritterNavigation nav) || nav.canPathNow();
     }
 
-    /** Sin tocar la navegación en curso (ver {@link CritterNavigation#findPathWithin}). */
     public static boolean canReach(Mob mob, BlockPos target, int accuracy, float range) {
         Path path = mob.getNavigation() instanceof CritterNavigation nav
                 ? nav.findPathWithin(target, accuracy, range)
@@ -51,15 +34,11 @@ public final class Reachability {
     }
 
     public enum Repath {
-        /** Ruta completa, en marcha. */
         MOVING,
-        /** No se puede trazar ahora (en el aire): seguir con la ruta que hubiera y probar luego. */
         WAIT,
-        /** La ruta ya no llega: algo se ha puesto en medio. */
         UNREACHABLE
     }
 
-    /** Echar a andar hacia {@code target}, para arrancar o para recalcular a mitad de camino. */
     public static Repath repath(Mob mob, BlockPos target, int accuracy, float range, double speed) {
         if (!canPathNow(mob)) return Repath.WAIT;
         PathNavigation navigation = mob.getNavigation();
@@ -75,16 +54,9 @@ public final class Reachability {
         return Repath.MOVING;
     }
 
-    /**
-     * El candidato más cercano cuyo {@code pathTarget} se alcanza, o null. {@code pathTarget} da la
-     * casilla a la que hay que caminar (la propia para un bowl, la de al lado para un tronco); si
-     * devuelve null el candidato se salta sin gastar prueba. Los que se saltan por estar en
-     * {@code unreachable} tampoco gastan prueba, y los que fallan se añaden ahí.
-     */
     public static @Nullable BlockPos nearestReachable(Mob mob, Collection<BlockPos> candidates,
                                                       Function<BlockPos, BlockPos> pathTarget,
                                                       int accuracy, float range, Unreachable unreachable) {
-        // En el aire no se puede comprobar nada, y apuntarlo como inalcanzable sería mentira.
         if (!canPathNow(mob)) return null;
 
         long now = mob.level().getGameTime();
@@ -105,10 +77,6 @@ public final class Reachability {
         return null;
     }
 
-    /**
-     * Objetivos que no se alcanzaron hace poco, uno por goal. Se olvidan solos al cabo de
-     * {@link #FORGET_AFTER_TICKS}, por si han quitado la pared o el critter se ha movido.
-     */
     public static final class Unreachable {
 
         public static final int FORGET_AFTER_TICKS = 200;

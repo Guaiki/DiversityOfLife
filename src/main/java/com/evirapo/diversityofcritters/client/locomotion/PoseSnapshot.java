@@ -7,22 +7,9 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 
 import java.util.List;
 
-/**
- * Every part's offset and rotation under a root, saved so an animation applied on top can be
- * faded back out.
- *
- * <p>Animations that blend on their own, with no weight to hand them, cannot be played at part
- * strength. Keyframes add to the pose, so capturing it just before and lerping back toward it
- * just after is the same as having played them at {@code 1 - amount}. Built once per model; the
- * capture and fade allocate nothing.
- *
- * <p>Scale is left alone. Models swap whole parts in and out with scale keyframes (the civet's
- * spare torso and tails), and fading those back would show every alternative at once.
- */
 @OnlyIn(Dist.CLIENT)
 public final class PoseSnapshot {
 
-    /** Offset and rotation: x, y, z, xRot, yRot, zRot. */
     private static final int STRIDE = 6;
 
     private final List<ModelPart> parts;
@@ -45,7 +32,6 @@ public final class PoseSnapshot {
         }
     }
 
-    /** Moves every part {@code amount} of the way back to its captured pose; 1 undoes all since. */
     public void fadeBack(float amount) {
         if (amount <= 0.0f) {
             return;

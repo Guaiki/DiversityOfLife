@@ -14,18 +14,11 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * Hungry critters stay awake, headless: {@code gradlew runGameTestServer}.
- *
- * <p>The civet is nocturnal and sleeps by day, so the world clock is set to noon, inside its sleep
- * window. Its hunger is set to a quarter: hungry, but far from starving to death during the test.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class AwakeWhileHungryGameTests {
 
     private static final String ARENA = "mantle_arena";
-    /** Own batch: hungry civets hunt, and the default batch has squirrels (mantle tests). */
     private static final String BATCH = "awake_while_hungry";
     private static final int NOON = 6000;
     private static final int TIMEOUT = 600;
@@ -83,10 +76,6 @@ public final class AwakeWhileHungryGameTests {
                 .thenSucceed();
     }
 
-    /**
-     * Once the rested civet sleeps, the thirsty one is watched for longer than the whole settle
-     * spread, so it cannot pass just because its own bedtime had not come yet.
-     */
     @GameTest(template = ARENA, timeoutTicks = 1500, batch = BATCH)
     public static void aThirstyCivetDoesNotFallAsleep(GameTestHelper helper) {
         floor(helper);
@@ -98,7 +87,6 @@ public final class AwakeWhileHungryGameTests {
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(rested.getSleepState() == SleepState.SLEEPING,
                         "waiting for the rested civet to sleep"))
-                // Once it has drunk (there may be natural water near this batch's spot) it may sleep.
                 .thenExecuteFor(700, () -> helper.assertTrue(
                         thirsty.getSleepState() == SleepState.AWAKE || !thirsty.isThirsty(),
                         "the thirsty civet went to sleep: " + thirsty.getSleepState()))
@@ -124,10 +112,6 @@ public final class AwakeWhileHungryGameTests {
                 .thenSucceed();
     }
 
-    /**
-     * A freezing air conditioner where the civet lies down (it may wander a few blocks before it
-     * settles): two tiers below its COOL minimum, danger.
-     */
     @GameTest(template = ARENA, timeoutTicks = 1500, batch = BATCH)
     public static void aSleepingCivetWakesUpInClimateDanger(GameTestHelper helper) {
         floor(helper);

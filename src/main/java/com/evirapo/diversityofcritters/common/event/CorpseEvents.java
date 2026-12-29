@@ -24,11 +24,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Prey killed by a predator leaves a corpse instead of its drops. Kills by players, or of animals
- * the predator does not hunt, drop as usual. With no dry spot within two blocks (prey killed in open
- * water) the normal drops fall too.
- */
 @Mod.EventBusSubscriber(modid = DiversityOfCritters.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class CorpseEvents {
 
@@ -37,7 +32,6 @@ public final class CorpseEvents {
     private CorpseEvents() {
     }
 
-    /** A predator that kills its prey stops hunting for a while, to go and eat it. */
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         LivingEntity victim = event.getEntity();
@@ -69,10 +63,6 @@ public final class CorpseEvents {
         }
     }
 
-    /**
-     * Where to put the corpse: where the prey died, or the nearest spot within two blocks that is
-     * free (air or something replaceable like grass), dry, and on firm ground. Null if there is none.
-     */
     @Nullable
     public static BlockPos findCorpseSpot(Level level, BlockPos origin) {
         List<BlockPos> candidates = new ArrayList<>();

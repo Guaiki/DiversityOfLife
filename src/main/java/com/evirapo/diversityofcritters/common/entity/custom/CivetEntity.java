@@ -94,7 +94,9 @@ public class CivetEntity extends DiverseCritter
     public static final byte CLIMB_DOWN = 2;
     public static final byte CLIMB_HANG = 3;
 
-    // --- VARIABLES ---
+    // -----------------------------------------------------------------------
+    // VARIABLES
+    // -----------------------------------------------------------------------
     private LookForFoodItems forFoodGoal;
     private int tamingFeedsLeft = 0;
     private boolean climbRewardArmed = false;
@@ -112,7 +114,9 @@ public class CivetEntity extends DiverseCritter
         this.moveControl = new CivetMoveControl(this);
     }
 
-    // --- SETUP ---
+    // -----------------------------------------------------------------------
+    // SETUP
+    // -----------------------------------------------------------------------
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
@@ -127,7 +131,6 @@ public class CivetEntity extends DiverseCritter
                 .add(Attributes.MAX_HEALTH, 10.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.2D)
                 .add(Attributes.ATTACK_DAMAGE, 2.0D)
-                // At least huntRange(): the chase gives up beyond the follow range.
                 .add(Attributes.FOLLOW_RANGE, 32.0D);
     }
 
@@ -135,7 +138,9 @@ public class CivetEntity extends DiverseCritter
         return new CritterNavigation(this, pLevel);
     }
 
-    // --- GOALS ---
+    // -----------------------------------------------------------------------
+    // GOALS
+    // -----------------------------------------------------------------------
     @Override
     protected void registerGoals() {
         super.registerGoals();
@@ -143,9 +148,6 @@ public class CivetEntity extends DiverseCritter
         this.goalSelector.addGoal(0, new CustomFloatGoal(this));
         this.goalSelector.addGoal(1, new SleepBehaviorGoal(this));
 
-        // Antes de los goals de llanto aunque comparta prioridad: el GoalSelector recorre la lista en
-        // orden de insercion para repartir flags libres, asi que quien va primero gana el empate. La
-        // prioridad igual solo significa que ninguno DESALOJA al otro ya arrancado.
         this.goalSelector.addGoal(2, new CritterAlertGoal(this));
         this.goalSelector.addGoal(2, new CritterFleeGoal(this));
 
@@ -154,14 +156,6 @@ public class CivetEntity extends DiverseCritter
         this.goalSelector.addGoal(3, new CritterOrderedSitGoal(this));
         this.goalSelector.addGoal(4, new NaturalMateGoal(this, 1.0D));
 
-        // Solo domesticados: en un salvaje pelearia con la alerta por el flag MOVE, tirando del bicho
-        // HACIA la amenaza de la que el otro sistema lo aparta, y dos goals con intenciones opuestas
-        // dan tembleque, no comportamiento. Gateado por isTame() no llegan a coexistir nunca: el
-        // sistema de wariness se apaga entero al domesticar.
-        //
-        // Sigue valiendo para llamar con comida a una mascota en modo wandering, donde FollowOwnerGoal
-        // no corre. Y deja el sigilo como canal para domesticar: agachado se congela el temporizador
-        // de alerta y el critter se queda vigilandote mientras te acercas.
         this.goalSelector.addGoal(5, new TemptGoal(this, 1.15D, Ingredient.of(Items.BEEF), false) {
             @Override public boolean canUse() { return isTame() && super.canUse(); }
             @Override public boolean canContinueToUse() { return isTame() && super.canContinueToUse(); }
@@ -209,12 +203,12 @@ public class CivetEntity extends DiverseCritter
                 .add(IdleVariant.SNIFF_RIGHT, "sniff_right", 25)
                 .condition(c -> !this.isClimbing()));
 
-        // Hunts by prey category (preyCategories), from huntRange() away, while canHunt().
         this.targetSelector.addGoal(1, new CritterHuntTargetGoal(this));
     }
 
-    // --- ANIMACIONES ---
-
+    // -----------------------------------------------------------------------
+    // ANIMACIONES
+    // -----------------------------------------------------------------------
 
     @Override
     public void registerAnimations() {
@@ -232,7 +226,6 @@ public class CivetEntity extends DiverseCritter
         idle.setPlayCondition(a -> groundLocomotionAllowed() && !this.isMoving());
         walk.setPlayCondition(a -> groundLocomotionAllowed() && this.isMoving() && !this.isSprinting());
         run.setPlayCondition(a -> groundLocomotionAllowed() && this.isMoving() && this.isSprinting());
-
 
         StandardAnimation sitEnter = new StandardAnimation("ordered_sit_enter",
                 new AnimSource(() -> CivetAnims.SIT_STARTING), Loop.PLAY_ONCE, 0, P_ORDERED_SIT, 0.5F);
@@ -303,13 +296,10 @@ public class CivetEntity extends DiverseCritter
         StandardAnimation sleepExit = new StandardAnimation("sleep_exit",
                 new AnimSource(() -> CivetAnims.AWAKENING), Loop.REPEATING, 0, P_SLEEP, 2.0F);
 
-        // Alerta: entrada de un disparo mas bucle, sin salida. No hace falta: al caer isAlert() el
-        // bucle se para e idle entra por su blendOutMs, igual que nadar o trepar.
         StandardAnimation alertEnter = new StandardAnimation("alert_enter",
                 new AnimSource(() -> CivetAnims.ALERT_STARTING), Loop.PLAY_ONCE, 0, P_ALERT, 0.5F);
         StandardAnimation alertLoop = new StandardAnimation("alert_loop",
                 new AnimSource(() -> CivetAnims.ALERT), Loop.REPEATING, 0, P_ALERT, 0.5F);
-
 
         climbUp.blendInMs(100).blendOutMs(100);
         climbDown.blendInMs(100).blendOutMs(100);
@@ -333,8 +323,6 @@ public class CivetEntity extends DiverseCritter
         sleepEnter.setPlayCondition(a -> this.getSleepState() == SleepState.PREPARING);
         sleepLoop.setPlayCondition(a -> this.getSleepState() == SleepState.SLEEPING);
         sleepExit.setPlayCondition(a -> this.getSleepState() == SleepState.AWAKENING);
-        // Solo el bucle lleva condicion: la entrada la lanza CritterAlertGoal a mano, porque el
-        // animator tickea antes que aiStep() y en el tick en que se alerta aun no veria el flag.
         alertLoop.setPlayCondition(a -> this.isAlert());
 
         this.animator().register(climbUp, climbDown, climbHang, swim, attack,
@@ -342,7 +330,6 @@ public class CivetEntity extends DiverseCritter
 
         this.registerBabyAnimations();
     }
-
 
     private void registerBabyAnimations() {
         StandardAnimation babyIdle = registerSingle("baby_idle",
@@ -387,7 +374,6 @@ public class CivetEntity extends DiverseCritter
 
             boolean isNewborn = this.isNewborn();
             double desiredSpeed = isNewborn ? 0.095D : 0.2D;
-            // A mantle lifts the body itself; vanilla stepping would jump it up the block at once.
             float desiredStep   = this.isMantling() ? 0.0F : (isNewborn ? 0.5F : WALK_STEP);
 
             if (this.getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue() != desiredSpeed) {
@@ -444,7 +430,6 @@ public class CivetEntity extends DiverseCritter
             } else {
                 this.heal(1.0F);
             }
-            // ---------------------------------------------
 
             this.level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, stack), this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
             this.level().playSound(null, this.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.AMBIENT);
@@ -487,7 +472,9 @@ public class CivetEntity extends DiverseCritter
         }
     }
 
-    // --- MOVEMENT & PHYSICS ---
+    // -----------------------------------------------------------------------
+    // MOVEMENT & PHYSICS
+    // -----------------------------------------------------------------------
 
     @Override
     public boolean causeFallDamage(float pFallDistance, float pMultiplier, DamageSource pSource) {
@@ -536,14 +523,6 @@ public class CivetEntity extends DiverseCritter
                         itemstack.shrink(1);
                     }
                 }
-                // Alimentar es alimentar, aunque sea una toma de domesticacion. Sin esto, el biberon
-                // gastaba durabilidad y no tocaba el hambre: la barra solo se rellenaba una vez el
-                // bicho ya era tuyo, porque ese codigo vive en DiverseCritter.mobInteract y esta rama
-                // devuelve antes de llegar. Efecto practico: dar el biberon a un huerfano salvaje NO
-                // lo salvaba de morir de hambre, que es justo para lo que existe.
-                //
-                // La domesticacion sigue costando las 3-5 tomas de siempre; lo que cambia es que cada
-                // una llena la barra.
                 if (isNurserBottle) {
                     this.setHunger(this.maxHunger());
                     this.setThirst(this.maxThirst());
@@ -618,12 +597,9 @@ public class CivetEntity extends DiverseCritter
         return false;
     }
 
-    // --- HELPERS & CONFIG ---
-    /**
-     * La civeta es la primera especie con clips de alerta, asi que es la unica que enciende el
-     * sistema de wariness. La ardilla y la sifaka lo heredan cableado y apagado hasta que tengan
-     * los suyos: entonces es esta linea mas registrar alert_enter / alert_loop.
-     */
+    // -----------------------------------------------------------------------
+    // HELPERS & CONFIG
+    // -----------------------------------------------------------------------
     @Override public boolean isWary() { return true; }
 
     @Override public int maxHunger() { return 4000; }
@@ -675,10 +651,10 @@ public class CivetEntity extends DiverseCritter
         double halfD = (box.maxZ - box.minZ) * 0.5;
 
         int[][] offsets = {
-            { Mth.floor(cx + halfW + probeDistance), Mth.floor(cz) },   // +X
-            { Mth.floor(cx - halfW - probeDistance), Mth.floor(cz) },   // -X
-            { Mth.floor(cx), Mth.floor(cz + halfD + probeDistance) },   // +Z
-            { Mth.floor(cx), Mth.floor(cz - halfD - probeDistance) }    // -Z
+            { Mth.floor(cx + halfW + probeDistance), Mth.floor(cz) },
+            { Mth.floor(cx - halfW - probeDistance), Mth.floor(cz) },
+            { Mth.floor(cx), Mth.floor(cz + halfD + probeDistance) },
+            { Mth.floor(cx), Mth.floor(cz - halfD - probeDistance) }
         };
 
         for (int[] off : offsets) {
@@ -745,15 +721,12 @@ public class CivetEntity extends DiverseCritter
                 this.navigation.recomputePath();
                 return;
             }
-            // Cresting: once the top is within reach, a mantle takes the body over onto it, level.
             final MantleController mantle = this.mantle();
             if (mantle != null && !this.onGround() && mantle.tryStartFromClimb(this.getClimbFacingYaw())) {
                 this.entityData.set(CLIMB_STATE, CLIMB_NONE);
                 return;
             }
             if (!hasClimbable && !this.onGround()) {
-                // Past the top with no mantle (no room on it): let go of the wall. No jump, which
-                // threw the civet clean over a one-block trunk.
                 this.entityData.set(CLIMB_STATE, CLIMB_NONE);
             } else if (this.onGround() && !hasClimbable) {
                 this.entityData.set(CLIMB_STATE, CLIMB_NONE);
@@ -806,7 +779,6 @@ public class CivetEntity extends DiverseCritter
         this.setYHeadRot(wallYaw);
     }
 
-
     @Override
     public boolean isDoingSpecialActivity() {
         return isClimbing() || isDigging() || isScratching();
@@ -832,7 +804,6 @@ public class CivetEntity extends DiverseCritter
         return super.isLocomotionSuspended() || this.isDigging() || this.isScratching();
     }
 
-    /** Drawn at this size by the renderer; the rig and the mantle measure legs with it. */
     @Override
     public float growthScale() {
         if (this.isNewborn()) {
@@ -911,17 +882,14 @@ public class CivetEntity extends DiverseCritter
         return flag;
     }
 
-    /** Called right after the bite, when the prey may already be dead: no aliveness check here. */
     private boolean isPrey(Entity entity) {
         return entity instanceof LivingEntity living && living.getType() != this.getType()
                 && this.huntsCategoryOf(living.getType())
                 && !(living instanceof TamableAnimal tamable && tamable.isTame());
     }
 
-    /** Small rodents (the squirrel), lagomorphs (rabbits) and small birds (chickens, parrots). */
     @Override
     public List<TagKey<EntityType<?>>> preyCategories() {
         return List.of(DoCTags.EntityTypes.SMALL_RODENT, DoCTags.EntityTypes.LAGOMORPH, DoCTags.EntityTypes.SMALL_BIRD);
     }
 }
-

@@ -16,7 +16,6 @@ import java.util.concurrent.CompletableFuture;
 
 public class DoCBlockTagGenerator extends BlockTagsProvider {
 
-
     public DoCBlockTagGenerator(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
         super(output, lookupProvider, DiversityOfCritters.MODID, existingFileHelper);
     }
@@ -26,10 +25,8 @@ public class DoCBlockTagGenerator extends BlockTagsProvider {
         this.tag(DoCTags.Blocks.DRINKABLE).add(DOCBlocks.WATERHOLE.get());
 
         this.tag(DoCTags.Blocks.CIVET_CLIMBABLE)
-                .addTag(BlockTags.LOGS);           // tree logs, the natural climbing surface
+                .addTag(BlockTags.LOGS);
 
-        // Spawn ground. Vanilla only allows grass_block for animals, which would leave out the
-        // podzol of taigas and the coarse dirt of savannas.
         this.tag(DoCTags.Blocks.CRITTERS_SPAWNABLE_ON)
                 .add(Blocks.GRASS_BLOCK,
                      Blocks.PODZOL,
@@ -42,7 +39,6 @@ public class DoCBlockTagGenerator extends BlockTagsProvider {
                 .add(DOCBlocks.BOWL.get(),
                      DOCBlocks.DIG_BOX.get());
 
-        // Machines break like a furnace: pickaxe, any tier.
         this.tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .add(DOCBlocks.AIR_CONDITIONER.get(),
                      DOCBlocks.HUMIDIFIER.get());

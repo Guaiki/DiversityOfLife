@@ -16,12 +16,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * Vanilla livestock breeds on its own, up to a cap per area (6 by default, radius 32).
- *
- * <p>The breed interval is cut to one second for the test and restored afterwards. Each test gets
- * its own batch: the cap counts every cow within 32 blocks, which would include the other test's.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class LivestockGameTests {
@@ -31,7 +25,6 @@ public final class LivestockGameTests {
     private LivestockGameTests() {
     }
 
-    /** A walled pen, so the cows stay inside the arena. */
     private static void pen(GameTestHelper helper) {
         for (int x = 0; x <= 11; x++) {
             for (int z = 0; z <= 11; z++) {
@@ -54,10 +47,6 @@ public final class LivestockGameTests {
         return helper.getLevel().getEntitiesOfClass(Cow.class, penBox(helper)).size();
     }
 
-    /**
-     * Removes the cows (and any experience orbs from breeding) without killing them. Killed cows drop
-     * raw beef, and a later batch reusing this spot would find it: a hungry civet walks off after it.
-     */
     private static void clearPen(GameTestHelper helper) {
         helper.getLevel().getEntities((Entity) null, penBox(helper), e -> !(e instanceof Player)).forEach(Entity::discard);
     }

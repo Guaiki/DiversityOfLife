@@ -7,15 +7,10 @@ import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
 
-/** Text helpers for the book: no shadow, optional scale, centred or wrapped. */
 public final class BookText {
 
     public static final float SMALL = 0.75F;
 
-    /**
-     * Draws {@code text} centred on {@code centerX}, shrunk further if it is wider than {@code maxWidth}.
-     * Centres the visible glyphs: {@code font.width} counts one pixel of spacing after the last letter.
-     */
     public static void centered(GuiGraphics g, Font font, Component text, float centerX, int y, int color, float scale, int maxWidth) {
         int width = font.width(text);
         int glyphs = Math.max(0, width - 1);
@@ -27,7 +22,6 @@ public final class BookText {
         g.pose().popPose();
     }
 
-    /** Wraps {@code text} to {@code width} (screen units) and centres each line. Returns the height used. */
     public static int wrappedCentered(GuiGraphics g, Font font, Component text, int centerX, int y, int width, int color, float scale) {
         List<FormattedCharSequence> lines = font.split(text, (int) (width / scale));
         g.pose().pushPose();

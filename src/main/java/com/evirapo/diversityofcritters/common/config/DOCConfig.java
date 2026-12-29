@@ -5,11 +5,6 @@ import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
 
-/**
- * Entry point of the configuration system.
- *
- * Called from the mod constructor, before anything else starts up.
- */
 public final class DOCConfig {
 
     public static void register(IEventBus modEventBus) {

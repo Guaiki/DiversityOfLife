@@ -18,10 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * Loads every {@code guidebook/animals/*.json} from the resource packs. A broken file is logged and
- * skipped so one typo never empties the book.
- */
 public class GuidebookData extends SimplePreparableReloadListener<GuidebookData.Loaded> {
 
     public static final GuidebookData INSTANCE = new GuidebookData();
@@ -29,7 +25,6 @@ public class GuidebookData extends SimplePreparableReloadListener<GuidebookData.
     private static final String ANIMALS = "guidebook/animals";
     private static final ResourceLocation RECIPES = new ResourceLocation("diversityofcritters", "guidebook/recipes.json");
 
-    /** Everything one reload read. */
     protected record Loaded(List<SpeciesEntry> species, List<ResourceLocation> care, List<ResourceLocation> etc) {
     }
 
@@ -37,17 +32,14 @@ public class GuidebookData extends SimplePreparableReloadListener<GuidebookData.
     private static volatile List<ResourceLocation> care = List.of();
     private static volatile List<ResourceLocation> etc = List.of();
 
-    /** Items whose recipes the Care page shows, in order. */
     public static List<ResourceLocation> care() {
         return care;
     }
 
-    /** Items whose recipes the Etc page shows, in order. */
     public static List<ResourceLocation> etc() {
         return etc;
     }
 
-    /** Every loaded species, in alphabetical order of its name in the current language. */
     public static List<SpeciesEntry> species() {
         List<SpeciesEntry> sorted = new ArrayList<>(species);
         sorted.sort(Comparator.comparing(entry -> I18n.get(entry.nameKey())));

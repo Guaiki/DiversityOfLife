@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 
-/** {@code /doc_corpse <category>}: a fresh corpse of that prey category at your feet. */
 public final class CorpseDebugCommand {
 
     private CorpseDebugCommand() {

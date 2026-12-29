@@ -12,14 +12,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * {@code /doc_family}: quien es cria de quien, y por que una cria es o no huerfana.
- *
- * <p>Igual que con el sensor de amenazas, lo que mas tiempo ahorra no es ver el vinculo cuando
- * funciona, sino saber <b>que puerta esta cerrada</b> cuando una cria llora y nadie acude: puede que
- * su madre siga viva y lejos, que el contador aun no haya expirado, o que la unica hembra libre ya
- * tenga cria.
- */
 public class FamilyDebugCommand {
 
     private static final double RADIUS = 24.0D;
@@ -59,7 +51,6 @@ public class FamilyDebugCommand {
         return 1;
     }
 
-    /** Estado del vinculo desde el lado de la cria. */
     private static void baby(CommandSourceStack source, DiverseCritter baby) {
         UUID uuid = baby.getCaregiver();
         if (uuid == null) {
@@ -83,7 +74,6 @@ public class FamilyDebugCommand {
                 + "t  (unseen for " + since + "t of " + DiverseCritter.ORPHAN_TIMEOUT_TICKS + ")");
     }
 
-    /** Estado del vinculo desde el lado de la cuidadora. */
     private static void adult(CommandSourceStack source, DiverseCritter adult) {
         List<DiverseCritter> wards = source.getLevel().getEntitiesOfClass(
                 DiverseCritter.class,

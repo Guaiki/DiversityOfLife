@@ -1,14 +1,5 @@
 package com.evirapo.diversityofcritters.client.locomotion.math;
 
-/**
- * Under-damped spring for secondary motion: a tail or head that trails its driver, overshoots a
- * little and settles.
- *
- * <p>Two knobs: the half-life of the oscillation envelope (how quickly it settles) and the damping
- * ratio (how much it swings on the way). Integrated exactly, so frame rate does not change the
- * motion. The damping ratio is kept strictly inside (0, 1); a critically damped follower is
- * {@link Spring}.
- */
 public final class DampedFollower {
 
     public static final float MIN_DAMPING = 0.05f;
@@ -61,12 +52,10 @@ public final class DampedFollower {
             return this.value;
         }
 
-        // Envelope decays at sigma = zeta * omega; the half-life pins sigma.
         final float sigma = LN2 / this.halfLife;
         final float omega = sigma / this.damping;
         final float omegaD = omega * (float) Math.sqrt(1.0f - this.damping * this.damping);
 
-        // x(t) = target + e^(-sigma t) (A cos wd t + B sin wd t)
         final float a = this.value - target;
         final float b = (this.velocity + sigma * a) / omegaD;
         final float decay = (float) Math.exp(-sigma * dt);

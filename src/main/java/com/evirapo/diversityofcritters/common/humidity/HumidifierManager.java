@@ -10,10 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Registro server-side de las áreas activas de Humidifiers.
- * Cada block entity se registra al cargar y se elimina al removerse/descargarse.
- */
 public class HumidifierManager {
 
     public record Area(HumidityTier tier, int radius) {}
@@ -30,7 +26,6 @@ public class HumidifierManager {
         if (map != null) map.remove(pos);
     }
 
-    /** Devuelve el tier del Humidifier más cercano que cubra la posición, o null si ninguno. */
     @Nullable
     public static HumidityTier getOverride(Level level, BlockPos pos) {
         Map<BlockPos, Area> map = AREAS.get(level.dimension());
@@ -50,7 +45,6 @@ public class HumidifierManager {
         return best;
     }
 
-    /** Positions of every Humidifier whose block is within {@code range} blocks of {@code pos}. */
     public static List<BlockPos> centersWithin(Level level, BlockPos pos, int range) {
         Map<BlockPos, Area> map = AREAS.get(level.dimension());
         if (map == null || map.isEmpty()) return List.of();

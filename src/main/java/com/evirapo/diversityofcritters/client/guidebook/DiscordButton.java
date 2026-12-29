@@ -8,10 +8,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.network.chat.Component;
 
-/**
- * Opens the community Discord after Minecraft's own "open this link?" screen. Greyed out with a
- * tooltip while credits.json has no invite link.
- */
 public class DiscordButton extends BookButton {
 
     public DiscordButton(GuidebookScreen screen, int x, int y, int width, int height) {
@@ -33,7 +29,6 @@ public class DiscordButton extends BookButton {
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.renderWidget(g, mouseX, mouseY, partialTick);
-        // A small chat-bubble mark in Discord's colour, left of the label.
         int x = getX() + 4, y = getY() + (this.height - 7) / 2;
         int color = this.active ? BookLayout.COLOR_DISCORD : BookLayout.COLOR_TEXT_SOFT;
         g.fill(x, y, x + 9, y + 6, color);

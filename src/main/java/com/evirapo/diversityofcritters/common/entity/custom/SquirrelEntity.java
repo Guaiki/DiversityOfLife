@@ -59,7 +59,6 @@ import java.util.function.Predicate;
 
 public class SquirrelEntity extends DiverseCritter {
 
-    // Ardilla voladora gigante: bosques templados de montaña
     @Override
     public com.evirapo.diversityofcritters.common.temperature.TemperatureTier comfortTierMin() {
         return com.evirapo.diversityofcritters.common.temperature.TemperatureTier.FREEZING;
@@ -69,7 +68,6 @@ public class SquirrelEntity extends DiverseCritter {
         return com.evirapo.diversityofcritters.common.temperature.TemperatureTier.WARM;
     }
 
-    // Bosques templados de montaña, húmedos pero no tropicales
     @Override
     public com.evirapo.diversityofcritters.common.humidity.HumidityTier comfortHumidityMin() {
         return com.evirapo.diversityofcritters.common.humidity.HumidityTier.ARID;
@@ -79,10 +77,9 @@ public class SquirrelEntity extends DiverseCritter {
         return com.evirapo.diversityofcritters.common.humidity.HumidityTier.SATURATED;
     }
 
-    // Sin AnimationState: TODAS las animaciones de la ardilla, adulta y bebé, viven en el
-    // MobAnimator — el adulto en la capa 0 y el bebé en la 1.
-
-    // --- SYNCED DATA ---
+    // -----------------------------------------------------------------------
+    // SYNCED DATA
+    // -----------------------------------------------------------------------
     private static final EntityDataAccessor<Byte> CLIMB_STATE = SynchedEntityData.defineId(SquirrelEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> CLIMB_FACING_YAW = SynchedEntityData.defineId(SquirrelEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> IS_GLIDING = SynchedEntityData.defineId(SquirrelEntity.class, EntityDataSerializers.BOOLEAN);
@@ -97,13 +94,14 @@ public class SquirrelEntity extends DiverseCritter {
     public static final byte CLIMB_DOWN = 2;
     public static final byte CLIMB_HANG = 3;
 
-    // --- VARIABLES ---
+    // -----------------------------------------------------------------------
+    // VARIABLES
+    // -----------------------------------------------------------------------
     private CritterEatItemChainGoal forFoodGoal;
     private int tamingFeedsLeft = 0;
 
     private boolean climbRewardArmed = false;
     private int climbRewardCooldown = 0;
-
 
     private int postDescentCooldown = 0;
     private static final int POST_DESCENT_COOLDOWN = 20;
@@ -125,7 +123,9 @@ public class SquirrelEntity extends DiverseCritter {
         this.moveControl = new SquirrelMoveControl(this);
     }
 
-    // --- SETUP ---
+    // -----------------------------------------------------------------------
+    // SETUP
+    // -----------------------------------------------------------------------
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
@@ -149,7 +149,9 @@ public class SquirrelEntity extends DiverseCritter {
         return new SquirrelNavigation(this, pLevel);
     }
 
-    // --- GOALS ---
+    // -----------------------------------------------------------------------
+    // GOALS
+    // -----------------------------------------------------------------------
     @Override
     protected void registerGoals() {
         super.registerGoals();
@@ -164,14 +166,6 @@ public class SquirrelEntity extends DiverseCritter {
         this.goalSelector.addGoal(4, new CritterOrderedSitGoal(this));
         this.goalSelector.addGoal(5, new NaturalMateGoal(this, 1.0D));
 
-        // Solo domesticados: en un salvaje pelearia con la alerta por el flag MOVE, tirando del bicho
-        // HACIA la amenaza de la que el otro sistema lo aparta, y dos goals con intenciones opuestas
-        // dan tembleque, no comportamiento. Gateado por isTame() no llegan a coexistir nunca: el
-        // sistema de wariness se apaga entero al domesticar.
-        //
-        // Sigue valiendo para llamar con comida a una mascota en modo wandering, donde FollowOwnerGoal
-        // no corre. Y deja el sigilo como canal para domesticar: agachado se congela el temporizador
-        // de alerta y el critter se queda vigilandote mientras te acercas.
         this.goalSelector.addGoal(6, new TemptGoal(this, 1.15D, Ingredient.of(DoCTags.Items.SQUIRREL_FOOD), false) {
             @Override public boolean canUse() { return isTame() && super.canUse(); }
             @Override public boolean canContinueToUse() { return isTame() && super.canContinueToUse(); }
@@ -207,15 +201,11 @@ public class SquirrelEntity extends DiverseCritter {
         this.goalSelector.addGoal(20, new LookAtPlayerGoal(this, Player.class, 6.0F));
         this.goalSelector.addGoal(21, new RandomLookAroundGoal(this));
 
-        // Sin flags: la prioridad da igual, va el último por legibilidad. Los pesos son los del
-        // sorteo original (20 / 25 / 25); sentarse y tumbarse los lleva CritterIdleVariantGoal.
         this.goalSelector.addGoal(22, new CritterIdleGestureGoal(this, 120, 120)
                 .add(IdleVariant.STRETCH, "stretch", 20)
                 .add(IdleVariant.SNIFF_LEFT, "sniff_left", 25)
                 .add(IdleVariant.SNIFF_RIGHT, "sniff_right", 25)
                 .condition(c -> !this.isClimbing() && !this.isGliding()));
-
-        // Sin targetSelector: el squirrel es herbívoro, no caza.
     }
 
     @Override
@@ -231,7 +221,6 @@ public class SquirrelEntity extends DiverseCritter {
 
             boolean isNewborn = this.isNewborn();
             double desiredSpeed = isNewborn ? 0.1D : 0.25D;
-            // A mantle lifts the body itself; vanilla stepping would jump it up the block at once.
             float desiredStep   = this.isMantling() ? 0.0F : (isNewborn ? 0.5F : WALK_STEP);
 
             if (this.getAttribute(Attributes.MOVEMENT_SPEED).getBaseValue() != desiredSpeed) {
@@ -274,17 +263,10 @@ public class SquirrelEntity extends DiverseCritter {
 
     }
 
-    // --- ANIMACIONES ---
+    // -----------------------------------------------------------------------
+    // ANIMACIONES
+    // -----------------------------------------------------------------------
 
-    /**
-     * Locomoción de suelo al estilo Athenian/Arpy: tres animaciones REPEATING registradas en la capa
-     * 0 con playCondition mutuamente excluyentes. El crossfade entre ellas lo hace el BlendState de
-     * DeluxeLib, no pesos calculados a mano en el modelo, y el clip corre a su propio ritmo en vez de
-     * ir atado a limbSwing.
-     *
-     * <p>Las duraciones son las longitudes reales de los clips en {@link SquirrelAnims}; si los
-     * vuelves a exportar desde Blockbench con otra longitud hay que actualizarlas aquí.
-     */
     @Override
     public void registerAnimations() {
         StandardAnimation idle = new StandardAnimation("idle",
@@ -298,24 +280,13 @@ public class SquirrelEntity extends DiverseCritter {
         walk.blendInMs(150).blendOutMs(150);
         run.blendInMs(150).blendOutMs(150);
 
-        // Un único signo de movimiento: isMoving(), que ya combina velocidad y camino pendiente
-        // pasados por la histéresis (ver DiverseCritter.aiStep). Leer la navegación aquí en crudo
-        // hacía parpadear idle/walk cada vez que algo recreaba la ruta desde fuera de un goal.
         idle.setPlayCondition(a -> groundLocomotionAllowed() && !this.isMoving());
         walk.setPlayCondition(a -> groundLocomotionAllowed() && this.isMoving() && !this.isSprinting());
         run.setPlayCondition(a -> groundLocomotionAllowed() && this.isMoving() && this.isSprinting());
 
-        // --- Sentarse por orden: cadena de 3 fases dirigida por CritterOrderedSitGoal ---
-        // La entrada y la salida son PLAY_ONCE y sólo arrancan con play() desde el goal; eso es lo
-        // que permite que la salida suene entera cuando isOrderedToSit() ya es false.
-        //
-        // El bucle SÍ necesita playCondition. MobAnimator.tick() auto-arranca toda animación
-        // REPEATING cuya condición se cumpla, y la condición por defecto es `true`: dejarlo sin
-        // condición hacía que se encendiera solo y, al tener mejor prioridad que idle, la ardilla
-        // se quedaba sentada para siempre aunque no estuviera domesticada.
-        //
-        // Misma prioridad las tres, para que el bucle no auto-arranque encima de su propia entrada
-        // (el guard de MobAnimator es `current.getPriority() <= base.getPriority()`).
+        // -----------------------------------------------------------------------
+        // Sentarse por orden
+        // -----------------------------------------------------------------------
         StandardAnimation sitEnter = new StandardAnimation("ordered_sit_enter",
                 new AnimSource(() -> SquirrelAnims.SIT_STARTING), Loop.PLAY_ONCE, 0, 5, 0.5F);
         StandardAnimation sitLoop = new StandardAnimation("ordered_sit_loop",
@@ -326,13 +297,13 @@ public class SquirrelEntity extends DiverseCritter {
         sitEnter.blendInMs(150).blendOutMs(120).setNextAnimation("ordered_sit_loop");
         sitLoop.blendInMs(120).blendOutMs(150);
         sitLoop.setPlayCondition(a -> this.isOrderedToSit());
-        // locksMovement: AnimationLockGoal congela a la ardilla mientras dura la salida, que es lo
-        // que impedía que se deslizara con la pose de levantarse a medias.
         sitExit.blendInMs(120).blendOutMs(200).locksMovement();
 
         this.animator().register(idle, walk, run, sitEnter, sitLoop, sitExit);
 
-        // --- Actividades (prioridad 6) ---
+        // -----------------------------------------------------------------------
+        // Actividades (prioridad 6)
+        // -----------------------------------------------------------------------
         registerChain("drink", () -> SquirrelAnims.DRINK_STARTING, 0.25F,
                 () -> SquirrelAnims.DRINK_IDLE, 1.0F,
                 () -> SquirrelAnims.DRINK_ENDING, 0.25F, P_ACTIVITY)
@@ -348,13 +319,9 @@ public class SquirrelEntity extends DiverseCritter {
                 () -> SquirrelAnims.EATING_ENDING, 0.25F, P_ACTIVITY)
                 .setPlayCondition(a -> this.isEatingPlant());
 
-        // --- Variantes de idle (prioridad 7) ---
-        // Las de un solo clip no tienen entrada ni salida: al terminar, el bucle se para por su
-        // condición y idle entra con su propio crossfade.
-        // El export de Blockbench traía cruzados estos dos: lo que llamaba "Lay" es en realidad
-        // erguirse (STAND_UP_*, cadena de 3 fases) y lo que llamaba "Stand up" es estirarse
-        // (stretch, clip suelto). Ya está corregido aquí y en tools/swap_squirrel_anims.py, que es
-        // quien traduce los nombres crudos del export.
+        // -----------------------------------------------------------------------
+        // Variantes de idle (prioridad 7)
+        // -----------------------------------------------------------------------
         registerSingle("stretch", () -> SquirrelAnims.stretch, 2.0F, Loop.PLAY_ONCE, P_IDLE_VARIANT)
                 .setPlayCondition(a -> this.getIdleVariant() == IdleVariant.STRETCH);
         registerSingle("sniff_left", () -> SquirrelAnims.SniffLeft, 2.0F, Loop.PLAY_ONCE, P_IDLE_VARIANT)
@@ -372,9 +339,9 @@ public class SquirrelEntity extends DiverseCritter {
                 () -> SquirrelAnims.STAND_UP_ENDING, 1.0F, P_IDLE_VARIANT)
                 .setPlayCondition(a -> this.getIdleVariant() == IdleVariant.STAND_UP);
 
-        // --- Estados continuos: no los dirige ningún goal, sólo su condición ---
-        // Prioridades 0-3, o sea por encima de todo lo demás: si la ardilla planea, trepa, nada o
-        // duerme, eso manda sobre cualquier actividad o locomoción.
+        // -----------------------------------------------------------------------
+        // Estados continuos
+        // -----------------------------------------------------------------------
         StandardAnimation glide = new StandardAnimation("glide",
                 new AnimSource(() -> SquirrelAnims.GLIDING), Loop.REPEATING, 0, 0, 0.1295F);
         StandardAnimation climbUp = new StandardAnimation("climb_up",
@@ -392,14 +359,10 @@ public class SquirrelEntity extends DiverseCritter {
         StandardAnimation sleepExit = new StandardAnimation("sleep_exit",
                 new AnimSource(() -> SquirrelAnims.awakening), Loop.REPEATING, 0, 3, 2.0F);
 
-        // Fundidos cortos en trepada y planeo: renderToBuffer gira el modelo -90° de golpe al entrar,
-        // así que un crossfade largo mezclaría poses con orientaciones distintas.
         glide.blendInMs(100).blendOutMs(100);
         climbUp.blendInMs(100).blendOutMs(100);
         climbDown.blendInMs(100).blendOutMs(100);
         climbHang.blendInMs(150).blendOutMs(150);
-        // El modelo variaba la velocidad de nado con limbSwingAmount; la librería sólo admite un
-        // multiplicador fijo, así que se toma un valor medio. Si se nota lento o rápido, es aquí.
         swim.blendInMs(200).blendOutMs(200).playbackSpeed(1.5F);
         sleepEnter.blendInMs(200).blendOutMs(200);
         sleepLoop.blendInMs(300).blendOutMs(300);
@@ -420,12 +383,6 @@ public class SquirrelEntity extends DiverseCritter {
         this.registerBabyAnimations();
     }
 
-    /**
-     * Las del recién nacido, en la {@link #LAYER_BABY capa 1}. {@code SquirrelBabyModel} tiene su
-     * propia jerarquía de huesos, así que no pueden convivir con las del adulto en la capa 0; cada
-     * modelo lee sólo su capa. Las prioridades son independientes por capa, así que se reutiliza la
-     * misma escala.
-     */
     private void registerBabyAnimations() {
         StandardAnimation babyIdle = registerSingle("baby_idle",
                 () -> SquirrelBabyAnims.idle, 4.0F, Loop.REPEATING, P_IDLE, LAYER_BABY);
@@ -435,9 +392,6 @@ public class SquirrelEntity extends DiverseCritter {
         babyIdle.setPlayCondition(a -> this.isNewborn() && !this.isMoving());
         babyCrawl.setPlayCondition(a -> this.isNewborn() && this.isMoving());
 
-        // Dormir no es una cadena dirigida por un goal, sino tres estados sincronizados: se registran
-        // como tres REPEATING con condición sobre SleepState, igual que en el adulto. Una cadena no
-        // valdría, porque su entrada es PLAY_ONCE y nadie la lanzaría.
         registerSingle("baby_sleep_enter", () -> SquirrelBabyAnims.preparing_sleep,
                 1.0F, Loop.REPEATING, P_SLEEP, LAYER_BABY)
                 .setPlayCondition(a -> this.isNewborn() && this.getSleepState() == SleepState.PREPARING);
@@ -448,9 +402,6 @@ public class SquirrelEntity extends DiverseCritter {
                 1.0F, Loop.REPEATING, P_SLEEP, LAYER_BABY)
                 .setPlayCondition(a -> this.isNewborn() && this.getSleepState() == SleepState.AWAKENING);
 
-        // El llanto sí es una cadena con dueño: la dirige CritterCryChainGoal. La condición del bucle
-        // está además porque el flag lo apaga también FindCryingBabyGoal cuando la madre lo atiende,
-        // y así se para lo apague quien lo apague.
         registerChain("cry",
                 () -> SquirrelBabyAnims.preparing_cry, 0.5F,
                 () -> SquirrelBabyAnims.cry, 1.0F,
@@ -458,12 +409,6 @@ public class SquirrelEntity extends DiverseCritter {
                 .setPlayCondition(a -> this.isNewborn() && this.isCrying());
     }
 
-
-    /**
-     * Reimplementado sobre el animator: la versión de {@link DiverseCritter} lee contadores que sólo
-     * existen en el cliente, así que en servidor devolvía siempre false. Ahora es correcta en ambos
-     * lados y cubre también la fase de salida.
-     */
     @Override
     public boolean isOrderedSitPlaying() {
         return this.animator().isPlaying("ordered_sit_enter")
@@ -471,20 +416,9 @@ public class SquirrelEntity extends DiverseCritter {
                 || this.animator().isPlaying("ordered_sit_exit");
     }
 
-    /**
-     * Todo lo que aparta a la ardilla de la locomoción normal de suelo. Las cadenas de actividad y
-     * las variantes de idle todavía las dibuja el camino viejo desde el modelo, así que aquí se
-     * excluyen a mano; según vayan migrando a la capa 0 podrán quitarse de esta lista y dejar que
-     * las resuelva la prioridad.
-     */
     private boolean groundLocomotionAllowed() {
         return this.isAlive()
-                // Los recién nacidos se dibujan con SquirrelBabyModel, que tiene su propio juego de
-                // clips (SquirrelBabyAnims) sobre una jerarquía de huesos distinta.
                 && !this.isNewborn()
-                // Sólo se excluye lo que NO vive en la capa 0. Las actividades (sentarse, beber,
-                // acicalarse, comer, variantes de idle) ya no hace falta listarlas: tienen mejor
-                // prioridad que idle, así que la capa las resuelve sola y el relevo es sin huecos.
                 && this.getSleepState() == SleepState.AWAKE
                 && !this.isClimbing()
                 && !this.isGliding()
@@ -545,7 +479,9 @@ public class SquirrelEntity extends DiverseCritter {
         }
     }
 
-    // --- MOVEMENT & PHYSICS ---
+    // -----------------------------------------------------------------------
+    // MOVEMENT & PHYSICS
+    // -----------------------------------------------------------------------
 
     @Override
     public boolean causeFallDamage(float pFallDistance, float pMultiplier, DamageSource pSource) {
@@ -566,14 +502,6 @@ public class SquirrelEntity extends DiverseCritter {
     public void sinkInFluid(FluidType type) {
         self().setDeltaMovement(self().getDeltaMovement().add(0.0D, -0.04F * self().getAttributeValue(ForgeMod.SWIM_SPEED.get())/6, 0.0D));
     }
-
-    /**
-     * Lo único que queda del camino viejo: el idle que dibuja {@code SquirrelBabyModel}. Todo lo del
-     * modelo adulto —locomoción, actividades, variantes de reposo, trepada, planeo, natación y
-     * dormir— vive ya en la capa 0 del {@code MobAnimator}, y con ello desaparecieron ~120 líneas de
-     * booleanos mutuamente excluyentes y los contadores {@code clientXxxTick} que duplicaban a mano
-     * las duraciones de los clips.
-     */
 
     @Override
     public InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
@@ -602,14 +530,6 @@ public class SquirrelEntity extends DiverseCritter {
                         itemstack.shrink(1);
                     }
                 }
-                // Alimentar es alimentar, aunque sea una toma de domesticacion. Sin esto, el biberon
-                // gastaba durabilidad y no tocaba el hambre: la barra solo se rellenaba una vez el
-                // bicho ya era tuyo, porque ese codigo vive en DiverseCritter.mobInteract y esta rama
-                // devuelve antes de llegar. Efecto practico: dar el biberon a un huerfano salvaje NO
-                // lo salvaba de morir de hambre, que es justo para lo que existe.
-                //
-                // La domesticacion sigue costando las 3-5 tomas de siempre; lo que cambia es que cada
-                // una llena la barra.
                 if (isNurserBottle) {
                     this.setHunger(this.maxHunger());
                     this.setThirst(this.maxThirst());
@@ -651,17 +571,7 @@ public class SquirrelEntity extends DiverseCritter {
         return super.mobInteract(pPlayer, pHand);
     }
 
-    /**
-     * Ya no hace falta: {@link CritterEatItemChainGoal} escanea en cada evaluación de {@code canUse()}
-     * y su fase APPROACH es la dueña de la navegación.
-     *
-     * <p>Lo que hacía antes —{@code navigation.stop()} + {@code moveTo()} desde fuera de todo goal,
-     * con un 20% de probabilidad por tick, o sea unas cinco veces por segundo mientras hubiera
-     * comida en el suelo— destrozaba la ruta continuamente. Con las condiciones de idle/walk
-     * mirando el estado de navegación, eso se veía como parpadeo de animaciones.
-     */
     private void triggerFoodSearch() {
-        // intencionadamente vacío
     }
 
     @Override
@@ -679,15 +589,13 @@ public class SquirrelEntity extends DiverseCritter {
         return false;
     }
 
-    // --- HELPERS & CONFIG ---
+    // -----------------------------------------------------------------------
+    // HELPERS & CONFIG
+    // -----------------------------------------------------------------------
     @Override public int maxHunger() { return 4000; }
     @Override public int maxThirst() { return 4000; }
     @Override public int maxEnrichment() { return 4000; }
     @Override public int maxHygiene() { return 4000; }
-    // Ticks de juego, y exactamente la longitud del clip: SquirrelAnims 2.0 s = 40 ticks en el
-    // adulto, SquirrelBabyAnims 1.0 s = 20 en el recién nacido. Pasarse deja al animal congelado
-    // en el último frame (la definición no es looping, así que KeyframeBlender clampa); quedarse
-    // corto corta el gesto a media pose.
     @Override public int getPreparingSleepDuration() {return this.isNewborn() ? 20 : 40;}
     @Override public int getAwakeningDuration() {return this.isNewborn() ? 20 : 40;}
     @Override protected boolean getDefaultDiurnal() { return false; }
@@ -696,7 +604,9 @@ public class SquirrelEntity extends DiverseCritter {
     @Override protected double getEnrichmentLossPerSecond() { return 2.5;  }
     @Override protected double getHygieneLossPerSecond()    { return 1.5;  }
 
-    // --- CLIMB ---
+    // -----------------------------------------------------------------------
+    // CLIMB
+    // -----------------------------------------------------------------------
     public byte getClimbState() { return this.entityData.get(CLIMB_STATE); }
     public void setClimbState(byte state) {
         byte prev = this.getClimbState();
@@ -721,16 +631,16 @@ public class SquirrelEntity extends DiverseCritter {
     @Override
     public boolean onClimbable() { return isClimbing(); }
 
-    // --- GLIDE ---
+    // -----------------------------------------------------------------------
+    // GLIDE
+    // -----------------------------------------------------------------------
     public boolean isGliding() { return this.entityData.get(IS_GLIDING); }
 
-    /** Gliding and eating pose the legs themselves; the rig stands down. */
     @Override
     public boolean isLocomotionSuspended() {
         return super.isLocomotionSuspended() || this.isGliding() || this.isEatingPlant();
     }
 
-    /** Drawn at this size by the renderer; the rig and the mantle measure legs with it. */
     @Override
     public float growthScale() {
         if (this.isNewborn()) {
@@ -739,8 +649,6 @@ public class SquirrelEntity extends DiverseCritter {
         return this.isJuvenile() ? 0.65F : 1.0F;
     }
 
-    /** Al apagar el glide se arman AMBOS cooldowns (postGlide + postDescent):
-     *  triple protección contra el re-trigger del climb al aterrizar. */
     public void setGliding(boolean gliding) {
         boolean prev = this.isGliding();
         this.entityData.set(IS_GLIDING, gliding);
@@ -755,19 +663,8 @@ public class SquirrelEntity extends DiverseCritter {
     }
     public boolean isInPostCrestCooldown() { return this.postCrestCooldown > 0; }
 
-    /** Altura mínima de aire debajo para que valga la pena planear. */
     public static final int GLIDE_MIN_AIR = 3;
 
-    /**
-     * Intenta iniciar el planeo (server-side). Verifica el espacio de aire
-     * internamente, así que es seguro llamarlo "a ciegas": si no hay altura
-     * suficiente es un no-op y el squirrel simplemente cae (sin daño de caída).
-     *
-     * Escenario 1: al soltar el HANG (SquirrelClimbGoal.stop()).
-     * Escenario 2: en altura sin pared trepable (SquirrelGlideGoal.canUse()).
-     *
-     * @return true si el glide quedó activo.
-     */
     public boolean tryStartGlide() {
         if (this.level().isClientSide) return false;
         if (this.isGliding()) return true;
@@ -855,7 +752,6 @@ public class SquirrelEntity extends DiverseCritter {
             for (int yOff = 0; yOff >= -1; yOff--) {
                 BlockPos check = new BlockPos(bx + off[0], by + yOff, bz + off[1]);
                 if (!this.level().getBlockState(check).is(DoCTags.Blocks.CIVET_CLIMBABLE)) continue;
-                // Adjacent column confirmed — count upward from by+1.
                 int count = 0;
                 BlockPos.MutableBlockPos pos = new BlockPos(bx + off[0], by + 1, bz + off[1]).mutable();
                 while (count < maxScan && this.level().getBlockState(pos).is(DoCTags.Blocks.CIVET_CLIMBABLE)) {
@@ -890,10 +786,10 @@ public class SquirrelEntity extends DiverseCritter {
         double halfD = (box.maxZ - box.minZ) * 0.5;
 
         int[][] offsets = {
-            { Mth.floor(cx + halfW + probeDistance), Mth.floor(cz) },   // +X
-            { Mth.floor(cx - halfW - probeDistance), Mth.floor(cz) },   // -X
-            { Mth.floor(cx), Mth.floor(cz + halfD + probeDistance) },   // +Z
-            { Mth.floor(cx), Mth.floor(cz - halfD - probeDistance) }    // -Z
+            { Mth.floor(cx + halfW + probeDistance), Mth.floor(cz) },
+            { Mth.floor(cx - halfW - probeDistance), Mth.floor(cz) },
+            { Mth.floor(cx), Mth.floor(cz + halfD + probeDistance) },
+            { Mth.floor(cx), Mth.floor(cz - halfD - probeDistance) }
         };
 
         for (int[] off : offsets) {
@@ -967,8 +863,6 @@ public class SquirrelEntity extends DiverseCritter {
                 this.navigation.recomputePath();
                 return;
             }
-            // Coronar: con la copa al alcance de las patas, un mantle pasa el cuerpo encima, ya
-            // horizontal (igual que la civeta).
             final MantleController mantle = this.mantle();
             if (mantle != null && !this.onGround() && mantle.tryStartFromClimb(this.getClimbFacingYaw())) {
                 this.entityData.set(CLIMB_STATE, CLIMB_NONE);
@@ -978,12 +872,7 @@ public class SquirrelEntity extends DiverseCritter {
                 return;
             }
             if (!hasClimbable && !this.onGround()) {
-                // Sin mantle (no cabe en la copa): solo se suelta la pared, sin impulso de salto;
-                // si hay altura, SquirrelGlideGoal toma el control (escenario 2).
                 this.entityData.set(CLIMB_STATE, CLIMB_NONE);
-                // Only arm crest cooldown after a real climb (≥ GLIDE_MIN_AIR blocks).
-                // Brief wall touches during descent have climbUpStartY ≈ current Y
-                // (barely any height gained), so they must not block the next glide.
                 if (this.blockPosition().getY() - this.climbUpStartY >= GLIDE_MIN_AIR) {
                     this.postCrestCooldown = POST_CREST_COOLDOWN;
                 }
@@ -1074,11 +963,6 @@ public class SquirrelEntity extends DiverseCritter {
 
     @Override
     public boolean isDoingSpecialActivity() {
-        // isClimbing() añadido en la fase 3: sin él, CritterCleanGoal y CritterMotherCleanBabyGoal
-        // (prioridad 8 y 9) le robaban MOVE a SquirrelClimbGoal (16) y el acicalado arrancaba
-        // colgando de un tronco; el stop() del climb goal llamaba a tryStartGlide() y la ardilla
-        // planeaba acicalándose. Los otros cuatro goals que consultan este método ya comprobaban
-        // isClimbing() por su cuenta, así que ampliarlo sólo los vuelve redundantes.
         return isGliding() || isEatingPlant() || isClimbing();
     }
 
@@ -1093,7 +977,6 @@ public class SquirrelEntity extends DiverseCritter {
         setEatingPlant(false);
         setEatingItem(net.minecraft.world.item.ItemStack.EMPTY);
     }
-
 
     @Override
     public float getVoicePitch() {

@@ -12,11 +12,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Sedante para mascotas: el mismo efecto que el dardo, sin knockback y sin rifle. Sólo sobre
- * critters domesticados, de cualquier dueño; a uno salvaje no se le puede meter una píldora en la
- * boca, para eso está el dardo.
- */
 public class MedicinePillItem extends Item {
 
     public MedicinePillItem(Properties properties) {

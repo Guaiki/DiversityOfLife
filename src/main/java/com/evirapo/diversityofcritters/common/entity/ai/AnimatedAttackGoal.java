@@ -10,8 +10,8 @@ public class AnimatedAttackGoal extends MeleeAttackGoal {
     private final LivingEntity entity;
     private int attackDelay;
     private int ticksUntilNextAttack;
-    private int attackDelayStored; //7
-    private int ticksUntilNextAttackStored; //13
+    private int attackDelayStored;
+    private int ticksUntilNextAttackStored;
 
     public AnimatedAttackGoal(PathfinderMob pMob, double pSpeedModifier, boolean pFollowingTargetEvenIfNotSeen, int pAttackDelay, int pTicksUntilNextAttack) {
         super(pMob, pSpeedModifier, pFollowingTargetEvenIfNotSeen);
@@ -68,7 +68,6 @@ public class AnimatedAttackGoal extends MeleeAttackGoal {
     protected int getTicksUntilNextAttack() {
         return this.ticksUntilNextAttack;
     }
-
 
     protected void performAttack(LivingEntity pEnemy) {
         this.resetAttackCooldown();

@@ -21,10 +21,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
-/**
- * Server to client: opens the guidebook with the player's discoveries and how each species is doing
- * in this world. Sent on every right-click of the book so both are always current.
- */
 public record OpenGuidebookMsg(Set<String> discovered, Map<String, ConservationTier> worldTiers) {
 
     public static OpenGuidebookMsg forPlayer(ServerPlayer player) {

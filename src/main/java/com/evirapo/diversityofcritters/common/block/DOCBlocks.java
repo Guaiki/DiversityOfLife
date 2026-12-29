@@ -31,11 +31,9 @@ public class DOCBlocks {
     public static final RegistryObject<Block> AIR_CONDITIONER = BLOCKS.register("air_conditioner",
             () -> new AirConditionerBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK).strength(3.5F)));
 
-    // Same hardness as the furnace (3.5); both are tagged mineable/pickaxe in the block tag datagen.
     public static final RegistryObject<Block> HUMIDIFIER = BLOCKS.register("humidifier",
             () -> new HumidifierBlock(BlockBehaviour.Properties.copy(Blocks.PRISMARINE).strength(3.5F)));
 
-    // A puddle animals drink from; generated in the world like a plant (see worldgen/placed_feature).
     public static final RegistryObject<Block> WATERHOLE = BLOCKS.register("waterhole",
             () -> new WaterholeBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WATER)
@@ -45,7 +43,6 @@ public class DOCBlocks {
                     .sound(SoundType.MUD)
                     .pushReaction(PushReaction.DESTROY)));
 
-    // What a predator's kill leaves: a food source for meat eaters that rots away. No item.
     public static final RegistryObject<Block> CORPSE = BLOCKS.register("corpse",
             () -> new CorpseBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_BROWN)
@@ -59,4 +56,3 @@ public class DOCBlocks {
         BLOCKS.register(eventBus);
     }
 }
-

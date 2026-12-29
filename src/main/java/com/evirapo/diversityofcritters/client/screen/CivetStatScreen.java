@@ -19,7 +19,9 @@ import net.minecraft.world.entity.player.Inventory;
 
 public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
 
-    // ===== TEXTURES =====
+    // -----------------------------------------------------------------------
+    // TEXTURES
+    // -----------------------------------------------------------------------
     private static final ResourceLocation GUI_TEXTURE  = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/gui_civet.png");
     private static final ResourceLocation BARS_TEXTURE = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/bars.png");
     private static final ResourceLocation SUN_ICON     = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/sun_icon.png");
@@ -28,7 +30,6 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
     private static final ResourceLocation MALE_ICON    = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/male_icon.png");
     private static final ResourceLocation FEMALE_ICON  = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/female_icon.png");
 
-    // TEXTURAS NUEVAS PARA LA FASE 4 (Corregidas según tus indicaciones)
     private static final ResourceLocation PREGNANCY_ICON = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/pregnancy_icon.png");
     private static final ResourceLocation PILL_ICON      = new ResourceLocation(DiversityOfCritters.MODID, "textures/gui/pill_icon.png");
 
@@ -78,18 +79,10 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
     private static final int INFO_LINE_SPACING = 16;
     private static final float INFO_TEXT_SCALE = 0.85f;
 
-    /**
-     * Fondo real del marco, en px de textura. La imagen mide {@link #TEX_H} de alto, pero sus doce
-     * ultimas filas son transparentes y el panel acaba aqui: lo que se dibuje mas abajo se ve fuera.
-     */
     private static final int PANEL_BOTTOM_TEX_Y = 143;
-    /** Margen interior bajo la ultima linea de informacion, en px de textura. */
     private static final int INFO_BOTTOM_MARGIN = 4;
     private static final int INFO_TEXT_COLOR = 0xFFFFFF;
 
-    // ╔════════════════════════════════════════════════════════════════════════╗
-    // ║ ICONOS (GÉNERO Y EMBARAZO)                                          ║
-    // ╚════════════════════════════════════════════════════════════════════════╝
     private static final int GENDER_ICON_X = 56;
     private static final int GENDER_ICON_Y = 110;
     private static final int GENDER_ICON_WIDTH = 30;
@@ -145,9 +138,9 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         updateButtonsVisibility();
     }
 
-    // ==============================
-    //       NETWORK
-    // ==============================
+    // -----------------------------------------------------------------------
+    // NETWORK
+    // -----------------------------------------------------------------------
     private void sendSetDiurnal(boolean value) {
         DOCNetworkHandler.CHANNEL.sendToServer(new SetDiurnalMsg(this.entity.getId(), value));
     }
@@ -158,9 +151,9 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         DOCNetworkHandler.CHANNEL.sendToServer(new ToggleBreedMsg(this.entity.getId(), value));
     }
 
-    // ==============================
-    //       INPUT & TICK
-    // ==============================
+    // -----------------------------------------------------------------------
+    // INPUT & TICK
+    // -----------------------------------------------------------------------
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         boolean handled = false;
@@ -168,7 +161,6 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         if (this.moonBtn != null && this.moonBtn.mouseClicked(mouseX, mouseY, button)) handled = true;
         if (this.releaseBtn != null && this.releaseBtn.mouseClicked(mouseX, mouseY, button)) handled = true;
 
-        // Clic para la píldora
         if (this.pillBtn != null && this.pillBtn.mouseClicked(mouseX, mouseY, button)) handled = true;
         return handled || super.mouseClicked(mouseX, mouseY, button);
     }
@@ -210,16 +202,15 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         if (this.moonBtn != null) { this.moonBtn.visible = isOwner; this.moonBtn.active = isOwner; }
         if (this.releaseBtn != null) { this.releaseBtn.visible = canRelease(); this.releaseBtn.active = canRelease(); }
 
-        // Lógica visual del botón Píldora
         if (this.pillBtn != null) {
             this.pillBtn.visible = isOwner;
             this.pillBtn.active = isOwner;
         }
     }
 
-    // ==============================
-    //          RENDER
-    // ==============================
+    // -----------------------------------------------------------------------
+    // RENDER
+    // -----------------------------------------------------------------------
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
         this.renderBackground(guiGraphics);
@@ -257,7 +248,9 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
             graphics.blit(BARS_TEXTURE, destX, destY, BAR_U[i], BAR_HEIGHT - filled, BAR_COLOR_WIDTH, filled, BAR_TEX_W, BAR_TEX_H);
         }
 
-        // --- RENDER DEL ICONO DE GÉNERO ---
+        // -----------------------------------------------------------------------
+        // RENDER DEL ICONO DE GÉNERO
+        // -----------------------------------------------------------------------
         ResourceLocation genderIcon = entity.getIsMale() ? MALE_ICON : FEMALE_ICON;
         pose.pushPose();
         pose.translate(GENDER_ICON_X, GENDER_ICON_Y, 0);
@@ -265,7 +258,9 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         graphics.blit(genderIcon, 0, 0, 0, 0, GENDER_ICON_WIDTH, GENDER_ICON_HEIGHT, GENDER_ICON_WIDTH, GENDER_ICON_HEIGHT);
         pose.popPose();
 
-        // --- RENDER DEL ICONO DE EMBARAZO (Solo si es hembra y está preñada) ---
+        // -----------------------------------------------------------------------
+        // RENDER DEL ICONO DE EMBARAZO (Solo si es hembra y está preñada)
+        // -----------------------------------------------------------------------
         if (!entity.getIsMale() && entity.isPregnant()) {
             pose.pushPose();
             pose.translate(PREGNANCY_ICON_X, PREGNANCY_ICON_Y, 0);
@@ -276,7 +271,9 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
 
         pose.popPose();
 
-        // ===== Render de la entidad =====
+        // -----------------------------------------------------------------------
+        // Render de la entidad
+        // -----------------------------------------------------------------------
         int entityX = guiLeft + (int)(ENTITY_TEX_X * SCALE);
         int entityY = guiTop + (int)(ENTITY_TEX_Y * SCALE);
         int entitySize = (int)(ENTITY_SIZE * SCALE);
@@ -315,7 +312,7 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         graphics.drawString(this.font, nametag, -nametagW / 2, 0, NAMETAG_COLOR, true);
         pose.popPose();
 
-        String title = "The Banded Palm Civet";
+        String title = this.speciesTitle();
         int titleW = this.font.width(title);
         graphics.drawString(this.font, title, ((SCALED_W - titleW) / 2) + TITLE_OFFSET_X, TITLE_OFFSET_Y, TITLE_COLOR, false);
 
@@ -353,10 +350,10 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
                 entity.getHumidityZone(), entity.climateEnabled(), INFO_TEXT_COLOR);
 
         String[] info = {
-                "Hemigalus derbyanus",
+                this.scientificName(),
                 "Health: " + (int)entity.getHealth() + "/" + (int)entity.getMaxHealth(),
                 ageKey.getString() + ": " + ageVal.getString(),
-                "Morph: Gray (0)",
+                "Morph: " + this.morphName(),
                 "Breeding: " + (entity.canBreed() ? "ON" : "OFF"),
                 "Status: " + (entity.isTame() ? "Tamed" : "Wild"),
                 tempLine.text(),
@@ -375,18 +372,18 @@ public class CivetStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         pose.popPose();
     }
 
-    /**
-     * Alto de linea del bloque de informacion, repartido para que la ultima linea caiga dentro del
-     * marco en vez de un valor fijo.
-     *
-     * <p>Antes se usaba {@link #INFO_LINE_SPACING} tal cual, y con ocho lineas la ultima acababa por
-     * debajo de {@link #PANEL_BOTTOM_TEX_Y}, o sea dibujada fuera del panel. Repartiendo la banda
-     * disponible entre las lineas que haya, anadir una novena las aprieta en lugar de tirarla fuera.
-     *
-     * <p>Se trabaja en el espacio local del {@code pose.scale(INFO_TEXT_SCALE)}, que es donde dibuja
-     * {@code drawString}. {@link #INFO_LINE_SPACING} pasa a ser el tope: si sobra sitio, las lineas
-     * no se separan mas de lo que ya estaban.
-     */
+    protected String speciesTitle() {
+        return "The Banded Palm Civet";
+    }
+
+    protected String scientificName() {
+        return "Hemigalus derbyanus";
+    }
+
+    protected String morphName() {
+        return "Gray (0)";
+    }
+
     private float infoLineHeight(int topLocal, int lineCount) {
         float maxSpacing = INFO_LINE_SPACING / INFO_TEXT_SCALE;
         if (lineCount < 2) return maxSpacing;

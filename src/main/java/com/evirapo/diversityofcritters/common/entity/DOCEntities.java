@@ -1,6 +1,7 @@
 package com.evirapo.diversityofcritters.common.entity;
 
 import com.evirapo.diversityofcritters.DiversityOfCritters;
+import com.evirapo.diversityofcritters.common.entity.custom.BearCuscusEntity;
 import com.evirapo.diversityofcritters.common.entity.custom.CivetEntity;
 import com.evirapo.diversityofcritters.common.entity.custom.LionEntity;
 import com.evirapo.diversityofcritters.common.entity.custom.SifakaEntity;
@@ -42,6 +43,12 @@ public class DOCEntities {
                     () -> EntityType.Builder.of(SifakaEntity::new, MobCategory.CREATURE)
                             .sized(0.75f, 0.9f)
                             .build(new ResourceLocation(DiversityOfCritters.MODID, "sifaka").toString()));
+
+    public static final RegistryObject<EntityType<BearCuscusEntity>> BEAR_CUSCUS =
+            ENTITY_TYPES.register("bear_cuscus",
+                    () -> EntityType.Builder.of(BearCuscusEntity::new, MobCategory.CREATURE)
+                            .sized(0.7f, 0.65f)
+                            .build(new ResourceLocation(DiversityOfCritters.MODID, "bear_cuscus").toString()));
 
     public static final RegistryObject<EntityType<TranquilizerDartEntity>> TRANQUILIZER_DART =
             ENTITY_TYPES.register("tranquilizer_dart",

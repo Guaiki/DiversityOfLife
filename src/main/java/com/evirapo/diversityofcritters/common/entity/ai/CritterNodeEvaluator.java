@@ -11,7 +11,6 @@ public class CritterNodeEvaluator extends WalkNodeEvaluator {
 
     private static final float CLIMB_COST_MALUS = 0.5F;
 
-    /** Sin escalada solo quedan los vecinos de andar de {@link WalkNodeEvaluator}. */
     private final boolean climbs;
 
     public CritterNodeEvaluator(boolean climbs) {
@@ -25,7 +24,6 @@ public class CritterNodeEvaluator extends WalkNodeEvaluator {
 
         BlockPos here = new BlockPos(pNode.x, pNode.y, pNode.z);
 
-        // --- A) CLIMB UP: beside wall, space above ---
         if (hasAdjacentClimbable(here) && isOpenSpace(here.above())) {
             Node upNode = getNode(pNode.x, pNode.y + 1, pNode.z);
             if (!upNode.closed) {
@@ -37,7 +35,6 @@ public class CritterNodeEvaluator extends WalkNodeEvaluator {
             }
         }
 
-        // --- B) CLIMB DOWN: beside wall, climbable also below (one step) ---
         if (hasAdjacentClimbable(here) && isOpenSpace(here.below())
                 && hasAdjacentClimbable(here.below())) {
             Node downNode = getNode(pNode.x, pNode.y - 1, pNode.z);
@@ -50,7 +47,6 @@ public class CritterNodeEvaluator extends WalkNodeEvaluator {
             }
         }
 
-        // --- C) DESCEND FROM TOP: standing ON TOP of a climbable column ---
         if (isClimbable(here.below()) && !hasAdjacentClimbable(here)) {
             for (Direction dir : Direction.Plane.HORIZONTAL) {
                 int faceX = pNode.x + dir.getStepX();

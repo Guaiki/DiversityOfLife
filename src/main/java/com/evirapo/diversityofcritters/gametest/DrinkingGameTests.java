@@ -11,14 +11,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * A thirsty critter drinks from water blocks, not only from bowls, headless:
- * {@code gradlew runGameTestServer}.
- *
- * <p>The arena is stone with the ground at y 3, walled in two blocks high so nobody wanders off.
- * Each species runs in a batch of its own, because the clock is global and each needs its waking
- * hours: the sifaka is diurnal, the civet nocturnal.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class DrinkingGameTests {
@@ -43,7 +35,6 @@ public final class DrinkingGameTests {
         }
     }
 
-    /** A natural bank: the water surface is a block below the ground, so the bank beside it is solid. */
     private static void pond(GameTestHelper helper) {
         walledFloor(helper);
         for (int x = 6; x <= 8; x++) {
@@ -74,5 +65,11 @@ public final class DrinkingGameTests {
     public static void aThirstyCivetDrinksFromAPond(GameTestHelper helper) {
         pond(helper);
         drinks(helper, DOCEntities.CIVET.get(), MIDNIGHT);
+    }
+
+    @GameTest(template = ARENA, timeoutTicks = TIMEOUT, batch = "drinking_bear_cuscus")
+    public static void aThirstyBearCuscusDrinksFromAPond(GameTestHelper helper) {
+        pond(helper);
+        drinks(helper, DOCEntities.BEAR_CUSCUS.get(), NOON);
     }
 }

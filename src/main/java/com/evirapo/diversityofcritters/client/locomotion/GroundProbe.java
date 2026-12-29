@@ -1,21 +1,8 @@
 package com.evirapo.diversityofcritters.client.locomotion;
 
-/**
- * Height of the ground under a whole foot, not under one point.
- *
- * <p>The footprint is laid over a fixed world grid and each overlapping cell is sampled at the
- * middle of its overlap. A foot rests on the highest things it touches, so the reading is the
- * area-weighted mean of the highest surfaces covering {@link #SUPPORT_SHARE} of the footprint.
- * As a foot slides onto a step, the step's share of that slice grows with its overlap, so the
- * reading rises smoothly instead of flipping when the foot's centre crosses the edge.
- *
- * <p>Allocation free: all scratch lives in the {@link Reading}.
- */
 public final class GroundProbe {
 
-    /** Grid cell size, in blocks. Fine enough to catch half-block features. */
     public static final float CELL = 0.25f;
-    /** Share of the footprint, taken from the top, that the foot is considered to rest on. */
     public static final float SUPPORT_SHARE = 0.3f;
 
     static final int MAX_CELLS_PER_AXIS = 8;
@@ -24,11 +11,8 @@ public final class GroundProbe {
     private GroundProbe() {
     }
 
-    /** Result plus reusable scratch. One per leg. */
     public static final class Reading {
-        /** World Y the foot should rest at. */
         public double height;
-        /** Column of the cell the footprint overlaps most, for debug display. */
         public double mainX;
         public double mainZ;
 
@@ -37,19 +21,8 @@ public final class GroundProbe {
         final int[] order = new int[MAX_CELLS];
     }
 
-    /**
-     * @param footX       world X of the sole point
-     * @param footY       world Y of the sole point
-     * @param footZ       world Z of the sole point
-     * @param bodyYawDeg  body yaw, which orients the footprint
-     * @param minX        footprint extent in the model's X axis relative to the sole, in blocks
-     * @param maxX        (the model's X/Z axes, not the world's)
-     * @param minZ        footprint extent in the model's Z axis relative to the sole, in blocks
-     * @param maxZ
-     */
     public static void sample(SurfaceQuery surface, double footX, double footY, double footZ, float bodyYawDeg,
                               float minX, float maxX, float minZ, float maxZ, Reading out) {
-        // Model axes to world: x' = x cos(yaw) + z sin(yaw), z' = x sin(yaw) - z cos(yaw).
         final double yaw = Math.toRadians(bodyYawDeg);
         final double cos = Math.cos(yaw);
         final double sin = Math.sin(yaw);
@@ -84,7 +57,6 @@ public final class GroundProbe {
                 final double fromZ = Math.max(lowZ, cz * CELL);
                 final double toZ = Math.min(highZ, (cz + 1) * CELL);
 
-                // A zero-size footprint still gets sampled; it just carries no area.
                 final double area = Math.max(toX - fromX, 0.0) * Math.max(toZ - fromZ, 0.0);
                 final double sampleX = (fromX + toX) * 0.5;
                 final double sampleZ = (fromZ + toZ) * 0.5;
@@ -104,7 +76,6 @@ public final class GroundProbe {
         out.height = supportHeight(out, count, total);
     }
 
-    /** Area-weighted mean of the highest cells covering {@link #SUPPORT_SHARE} of the total. */
     private static double supportHeight(Reading out, int count, double total) {
         if (total <= 0.0) {
             double highest = out.heights[0];
@@ -114,7 +85,6 @@ public final class GroundProbe {
             return highest;
         }
 
-        // Highest first.
         final int[] order = out.order;
         for (int i = 0; i < count; i++) {
             order[i] = i;

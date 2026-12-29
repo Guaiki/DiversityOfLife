@@ -23,11 +23,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * The animal index: search box and "F" tag filters over a scrolling list. Animals the player has not
- * discovered show as "???". The page object stays on the screen's stack, so coming back from a
- * species keeps the search, the filters and the scroll.
- */
 public class AnimalListPage extends BookPage {
 
     private static final int SEARCH_X = 156, SEARCH_Y = 14, SEARCH_W = 96, SEARCH_H = 14;
@@ -106,10 +101,8 @@ public class AnimalListPage extends BookPage {
         BookText.centered(g, font, Component.translatable("gui.diversityofcritters.guidebook.discovered", knownCount, this.species.size()),
                 lx, top + 154, BookLayout.COLOR_TEXT, BookText.SMALL, pageW);
 
-        // Search box frame; the EditBox itself draws the text.
         frame(g, left + SEARCH_X, top + SEARCH_Y, left + SEARCH_X + SEARCH_W, top + SEARCH_Y + SEARCH_H, BookLayout.COLOR_BOX);
 
-        // List
         frame(g, left + LIST_X0, top + LIST_Y0, left + LIST_X1, top + LIST_Y1, BookLayout.COLOR_BOX);
         if (this.shown.isEmpty()) {
             BookText.centered(g, font, HomePage.key("no_match"), left + (LIST_X0 + LIST_X1) / 2, top + LIST_Y0 + 10,
@@ -164,7 +157,6 @@ public class AnimalListPage extends BookPage {
         g.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, fill);
     }
 
-    /** Index into {@link #shown} under the mouse, or -1. */
     private int rowAt(double mouseX, double mouseY) {
         double x = mouseX - this.left, y = mouseY - this.top;
         if (x < LIST_X0 || x >= LIST_X1 || y < LIST_Y0 || y >= LIST_Y1) return -1;
@@ -188,7 +180,6 @@ public class AnimalListPage extends BookPage {
                 }
                 return true;
             }
-            // A click anywhere else closes the panel; the F button toggles it itself.
             if (!overFilterButton(mouseX, mouseY)) this.filterOpen = false;
             return false;
         }

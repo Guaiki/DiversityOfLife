@@ -21,10 +21,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * Corpses: prey killed by a predator leaves a corpse instead of drops; it feeds any meat eater, one
- * portion per meal, and rots away. Hungry civets get batches of their own (they hunt the next arena).
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class CorpseGameTests {
@@ -72,7 +68,6 @@ public final class CorpseGameTests {
         walledFloor(helper);
         CivetEntity civet = hungryCivet(helper, 800);
         Entity rabbit = helper.spawn(EntityType.RABBIT, new Vec3(8.5, 3, 8.5));
-        // If it fails, the rabbit's normal drops would lure hungry civets in later batches.
         helper.runAfterDelay(798, () -> {
             rabbit.discard();
             helper.getLevel().getEntitiesOfClass(ItemEntity.class, arenaBox(helper).inflate(4)).forEach(Entity::discard);

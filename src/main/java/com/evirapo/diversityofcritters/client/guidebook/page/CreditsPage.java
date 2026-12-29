@@ -14,7 +14,6 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
-/** The team, grouped by role, on the left; the Discord button on the right. */
 public class CreditsPage extends BookPage {
 
     private static final int ROLE_HEIGHT = 8, NAME_HEIGHT = 11, GROUP_GAP = 4;

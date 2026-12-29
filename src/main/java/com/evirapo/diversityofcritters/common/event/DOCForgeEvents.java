@@ -35,8 +35,6 @@ public class DOCForgeEvents {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    // Server thread watchdog: samples the server thread stack every 200ms.
-    // If the server thread is stuck in the same place for > 1s, dumps its stack.
     private static ScheduledExecutorService watchdogExecutor;
     private static ScheduledFuture<?> watchdogTask;
     private static Thread serverThread;
@@ -55,10 +53,6 @@ public class DOCForgeEvents {
         CorpseDebugCommand.register(event.getDispatcher());
     }
 
-    /**
-     * Daily population sample for the trend. Every 100 ticks is plenty: a day is 24000 ticks long,
-     * and the sample itself is a no-op unless the day changed.
-     */
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -70,11 +64,8 @@ public class DOCForgeEvents {
 
     @SubscribeEvent
     public static void onServerStarted(ServerStartedEvent event) {
-        // Load the wild population at startup so its cache is populated before the first spawn
-        // cycle.
         WildPopulation.get(event.getServer());
 
-        // Capture the server thread reference
         serverThread = Thread.currentThread();
 
         watchdogExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -90,7 +81,6 @@ public class DOCForgeEvents {
                 StackTraceElement[] stack = serverThread.getStackTrace();
                 if (stack.length == 0) return;
 
-                // Compare top 3 frames to detect if stuck
                 boolean stuck = false;
                 if (lastStack != null && lastStack.length >= 3 && stack.length >= 3) {
                     stuck = stack[0].equals(lastStack[0])
@@ -106,7 +96,6 @@ public class DOCForgeEvents {
 
                 lastStack = stack;
             } catch (Exception e) {
-                // Never crash the watchdog
             }
         }, 500, 200, TimeUnit.MILLISECONDS);
 
@@ -114,7 +103,6 @@ public class DOCForgeEvents {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent event) {
-        // Stops one world's counters from leaking into the next within the same session.
         WildPopulation.resetCache();
         SpawnRuleEngine.clearChanceOverrides();
 

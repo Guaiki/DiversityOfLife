@@ -35,7 +35,6 @@ public enum TemperatureTier {
         return SCORCHING;
     }
 
-    /** 0 = dentro del rango (Confort), 1 = Estrés, 2+ = Peligro */
     public int distanceOutside(TemperatureTier min, TemperatureTier max) {
         if (this.ordinal() < min.ordinal()) return min.ordinal() - this.ordinal();
         if (this.ordinal() > max.ordinal()) return this.ordinal() - max.ordinal();

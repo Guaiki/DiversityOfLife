@@ -12,11 +12,6 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
-/**
- * Every animation the sifaka's goals and play conditions ask for is registered. A name that differs by
- * one letter between the registration and a goal fails silently in game (the pose just never plays),
- * so this pins the full list.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class SifakaAnimationGameTests {

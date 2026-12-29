@@ -8,12 +8,6 @@ import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import javax.annotation.Nullable;
 import java.util.EnumSet;
 
-/**
- * Picks the nearest prey in sight, by prey category ({@link DiverseCritter#preyCategories()}), up to
- * {@link DiverseCritter#huntRange()} blocks away, while {@link DiverseCritter#canHunt()}. The chase
- * and the bite are the species' own melee goal; the chase gives up at the {@code FOLLOW_RANGE}
- * attribute, which should be at least the hunt range.
- */
 public class CritterHuntTargetGoal extends TargetGoal {
 
     private static final int SCAN_INTERVAL_TICKS = 20;

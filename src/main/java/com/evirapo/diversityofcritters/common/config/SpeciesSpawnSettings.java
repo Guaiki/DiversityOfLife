@@ -2,31 +2,16 @@ package com.evirapo.diversityofcritters.common.config;
 
 import net.minecraftforge.common.ForgeConfigSpec;
 
-/**
- * The spawn settings block for one species.
- *
- * Instantiated once per species inside {@link DOCServerConfig}, each one in its own TOML
- * subsection ({@code [spawn.civet]}, {@code [spawn.sifaka]}, ...).
- */
 public final class SpeciesSpawnSettings {
 
-    /** Sky visibility requirement at the spawn position. */
     public enum SkyAccess {
-        /** Don't care. */
         NONE,
-        /** The block must see the sky (open-country species). */
         REQUIRED,
-        /** The block must NOT see the sky (canopy or cave species). */
         FORBIDDEN
     }
 
-    /** Marks a species that starts at the shared {@code basePopulation}. */
     public static final int BASE_STARTING_POPULATION = -1;
 
-    /**
-     * A species' default values, used both by the spec and by the initial cache.
-     * {@code startingPopulation} is {@link #BASE_STARTING_POPULATION} to start at the shared base.
-     */
     public record Defaults(double spawnChance, int groupMin, int groupMax,
                            int minY, int maxY, int maxBlockLight, SkyAccess skyAccess, int startingPopulation) {
 
@@ -35,12 +20,6 @@ public final class SpeciesSpawnSettings {
         }
     }
 
-    /**
-     * An immutable copy of the already-resolved values.
-     *
-     * It exists so we never call {@code ConfigValue.get()} inside {@code checkSpawnRules}, a hot
-     * path invoked hundreds of times per tick during the natural spawn cycle.
-     */
     public record Snapshot(boolean enabled, double spawnChance, int groupMin, int groupMax,
                            int minY, int maxY, int maxBlockLight, SkyAccess skyAccess, int startingPopulation) {}
 
@@ -106,7 +85,6 @@ public final class SpeciesSpawnSettings {
         builder.pop();
     }
 
-    /** Reads the current spec values and freezes them into a {@link Snapshot}. */
     Snapshot bake() {
         return new Snapshot(
                 this.enabled.get(),

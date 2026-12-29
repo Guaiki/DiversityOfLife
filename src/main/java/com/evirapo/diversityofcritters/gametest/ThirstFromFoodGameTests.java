@@ -16,11 +16,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * Eating quenches thirst: a small animal gets {@code smallThirstFromFood} (50 %) of its max thirst
- * back per meal. The meal is taken in the same tick it is checked, because thirst drains fast enough
- * on the test server to blur a walk to the bowl.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class ThirstFromFoodGameTests {
@@ -31,7 +26,6 @@ public final class ThirstFromFoodGameTests {
     private ThirstFromFoodGameTests() {
     }
 
-    /** Thirst, in % of max, right after the civet eats the single steak in a bowl next to it. */
     private static int thirstPercentAfterOneMeal(GameTestHelper helper, int thirstPercentBefore) {
         for (int x = 1; x <= 10; x++) {
             for (int z = 1; z <= 10; z++) {

@@ -12,14 +12,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * The critter gamerules with a real civet, headless: {@code gradlew runGameTestServer}.
- *
- * <p>Gamerules belong to the whole world, and the tests of one batch run at the same time. These
- * tests get a batch of their own, so no other test ever runs while a rule is off (a civet that is
- * meant to be hungry gets refilled by doCritterNeeds = false). Within the batch each test touches
- * only its own rule and turns it back on before passing.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class CritterGameRulesGameTests {
@@ -44,10 +36,6 @@ public final class CritterGameRulesGameTests {
         helper.getLevel().getGameRules().getRule(rule).set(value, helper.getLevel().getServer());
     }
 
-    /**
-     * With needs on, a civet at zero hunger and thirst stays there. Only the gamerule can fill both
-     * bars within the test's time.
-     */
     @GameTest(template = ARENA, timeoutTicks = 100, batch = BATCH)
     public static void needsOffKeepsHungerAndThirstFull(GameTestHelper helper) {
         floor(helper);
@@ -66,10 +54,6 @@ public final class CritterGameRulesGameTests {
         });
     }
 
-    /**
-     * The comfort bars start empty. Even in its comfort zone a bar refills at 4 points a second, 25
-     * seconds from empty, so only the gamerule can fill it within the test's time.
-     */
     @GameTest(template = ARENA, timeoutTicks = 100, batch = BATCH)
     public static void climateOffMakesEveryCritterComfortable(GameTestHelper helper) {
         floor(helper);

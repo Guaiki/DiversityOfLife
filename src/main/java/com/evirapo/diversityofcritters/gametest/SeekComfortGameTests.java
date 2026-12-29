@@ -19,13 +19,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * Seeking comfort: an animal outside its temperature/humidity range walks to a better spot.
- *
- * <p>The climate is faked with air-conditioner areas. A freezing area covers the whole arena and a
- * MODERATE one covers a corner (the nearest area wins). Areas reach past the arena, so these tests
- * get a batch of their own: no other test's animal ever stands in this cold.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class SeekComfortGameTests {
@@ -38,7 +31,6 @@ public final class SeekComfortGameTests {
     private SeekComfortGameTests() {
     }
 
-    /** Midnight: the civet is nocturnal, so it stays awake and sleep never hides the walk. */
     private static void floor(GameTestHelper helper) {
         helper.setDayTime(18000);
         for (int x = 1; x <= 10; x++) {
@@ -49,17 +41,9 @@ public final class SeekComfortGameTests {
         }
     }
 
-    /**
-     * Floor, fake climate and the civet. Everything is undone again shortly before the timeout too:
-     * a failing test never runs its own clean-up, a leftover freezing area would chill whatever later
-     * batch reuses this spot, and a civet that walked out of the arena is out of reach of
-     * {@code killAllEntities()} and would wander into other tests.
-     */
     private static CivetEntity setUp(GameTestHelper helper, boolean warmCorner, int timeoutTicks, Vec3 civetAt) {
         floor(helper);
         AirConditionerManager.add(helper.getLevel(), helper.absolutePos(COLD_CENTER), TemperatureTier.FREEZING, 12);
-        // Humidity pinned to the civet's range, so only temperature varies (the biome under this
-        // batch's spot changes from run to run, and a dry one left the civet in stress everywhere).
         HumidifierManager.add(helper.getLevel(), helper.absolutePos(COLD_CENTER), HumidityTier.HUMID, 16);
         if (warmCorner) {
             AirConditionerManager.add(helper.getLevel(), helper.absolutePos(WARM_CORNER), TemperatureTier.MODERATE, 4);
@@ -121,7 +105,6 @@ public final class SeekComfortGameTests {
         });
     }
 
-    /** Hungry in freezing danger with food at hand: it gets its grace to eat before it leaves. */
     @GameTest(template = ARENA, timeoutTicks = 600, batch = BATCH)
     public static void aHungryCivetInDangerEatsBeforeLeaving(GameTestHelper helper) {
         CivetEntity civet = setUp(helper, false, 600, new Vec3(3.5, 3, 5.5));

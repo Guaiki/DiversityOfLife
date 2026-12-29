@@ -13,9 +13,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * Each species' comfort ranges, as the client asked for them (module 5 of the quote).
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class ComfortRangeGameTests {
@@ -50,6 +47,8 @@ public final class ComfortRangeGameTests {
                 TemperatureTier.COOL, TemperatureTier.HOT, HumidityTier.MODERATE, HumidityTier.WET);
         check(helper, DOCEntities.SIFAKA.get(), "sifaka",
                 TemperatureTier.MODERATE, TemperatureTier.HOT, HumidityTier.ARID, HumidityTier.MODERATE);
+        check(helper, DOCEntities.BEAR_CUSCUS.get(), "bear cuscus",
+                TemperatureTier.COOL, TemperatureTier.HOT, HumidityTier.MODERATE, HumidityTier.WET);
 
         helper.killAllEntities();
         helper.succeed();

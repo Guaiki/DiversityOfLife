@@ -7,15 +7,10 @@ import net.minecraft.world.entity.player.Player;
 
 import javax.annotation.Nullable;
 
-/** Lo que comparten el dardo y la píldora: dosificar y contárselo al jugador. */
 public final class TranquilizerHelper {
 
     private TranquilizerHelper() {}
 
-    /**
-     * Servidor. Devuelve si la dosis entró. {@code feedbackTo} es quien disparó o dio la píldora; null
-     * si el dardo no tiene dueño (lo disparó un dispensador, o el tirador ya no existe).
-     */
     public static boolean dose(DiverseCritter critter, @Nullable Player feedbackTo) {
         Sedation.DoseResult result = critter.tryTranquilize();
         if (feedbackTo != null) {

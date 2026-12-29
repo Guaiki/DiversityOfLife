@@ -26,10 +26,6 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Care and Etc: a list of the mod's items on the left and the selected one's crafting recipe on the
- * right, read from the game's own recipes so it always matches the crafting table.
- */
 public class RecipePage extends BookPage {
 
     private static final int LIST_X0 = 22, LIST_X1 = 138, LIST_Y0 = 50, ROW_H = 14;
@@ -155,7 +151,6 @@ public class RecipePage extends BookPage {
         if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) this.hovered = stack;
     }
 
-    /** A vanilla-style inventory slot: grey with a dark top-left and a light bottom-right edge. */
     private static void slot(GuiGraphics g, int x, int y, int size) {
         g.fill(x, y, x + size, y + size, 0xFF8B8B8B);
         g.fill(x, y, x + size - 1, y + 1, 0xFF373737);

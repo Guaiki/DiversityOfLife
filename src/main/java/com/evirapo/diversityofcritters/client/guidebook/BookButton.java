@@ -8,10 +8,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 
-/**
- * Flat button in the book's paper palette. The client's textures have no button art, so it is
- * drawn with fills: a box with a one-pixel border, darker while hovered, faded while inactive.
- */
 public class BookButton extends AbstractButton {
 
     private final Runnable onPress;
@@ -22,7 +18,6 @@ public class BookButton extends AbstractButton {
         this.onPress = onPress;
     }
 
-    /** The screen plays its own page sound when a button changes page; this skips the click on top of it. */
     public BookButton silent() {
         this.silent = true;
         return this;

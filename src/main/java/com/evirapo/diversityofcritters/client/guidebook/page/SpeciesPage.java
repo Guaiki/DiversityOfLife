@@ -26,18 +26,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * One animal's spread. The photo, the range map, the IUCN dots and the two boxes are painted into the
- * species texture; this page writes the name, taxonomy and fact, rings the real-world (white) and
- * this-world (yellow) status, and fills the diet and enrichment boxes.
- */
 public class SpeciesPage extends BookPage {
 
     private static final int RING_REAL = 0xFFFFFFFF, RING_WORLD = 0xFFFFD21F;
     private static final int TEXT_X0 = BookLayout.PHOTO_X0, TEXT_X1 = BookLayout.PHOTO_X1;
     private static final int FACT_Y0 = 104, FACT_Y1 = 166, FACT_LINE = 8;
     private static final int GRID_MARGIN = 2;
-    /** Ring legend above the status dots: centre line, swatch ring radius, and spacing. */
     private static final int LEGEND_Y = BookLayout.DOT_Y - 13, LEGEND_RING = 3, LEGEND_PAD = 2, LEGEND_GAP = 8;
 
     private final SpeciesEntry entry;
@@ -130,7 +124,6 @@ public class SpeciesPage extends BookPage {
         }
         ringLegend(g, font, left, top);
 
-        // The box edges are one-pixel borders at both x0 and x1, so the middle is (x0 + x1 + 1) / 2.
         float dietCx = left + (BookLayout.DIET_X0 + BookLayout.DIET_X1 + 1) / 2.0F;
         float enrichCx = left + (BookLayout.ENRICH_X0 + BookLayout.ENRICH_X1 + 1) / 2.0F;
         BookText.centered(g, font, HomePage.key("diet"), dietCx, top + BookLayout.BOX_TITLE_Y, BookLayout.COLOR_TEXT, BookText.SMALL, 44);
@@ -139,10 +132,6 @@ public class SpeciesPage extends BookPage {
         this.enrichment.render(g, left, top, mouseX, mouseY);
     }
 
-    /**
-     * Names the two rings just above the status dots: a small ringed dot in each colour followed by
-     * "Real world" or "This world", centred on the right page.
-     */
     private void ringLegend(GuiGraphics g, Font font, int left, int top) {
         Component real = HomePage.key("real_world"), world = HomePage.key("this_world");
         int swatch = LEGEND_RING * 2 + 1;
@@ -154,7 +143,6 @@ public class SpeciesPage extends BookPage {
         legendEntry(g, font, world, RING_WORLD, x, cy);
     }
 
-    /** One legend entry starting at {@code x}; returns where it ends. */
     private static float legendEntry(GuiGraphics g, Font font, Component label, int color, float x, int cy) {
         int cx = Math.round(x) + LEGEND_RING;
         g.fill(cx - 1, cy - 1, cx + 2, cy + 2, BookLayout.COLOR_TEXT);
@@ -168,7 +156,6 @@ public class SpeciesPage extends BookPage {
         return textX + (font.width(label) - 1) * BookText.SMALL;
     }
 
-    /** A one-pixel ring of {@code radius} around a status dot, corners cut so it reads as round. */
     private static void ring(GuiGraphics g, int left, int top, ConservationTier tier, int radius, int color) {
         ringAt(g, left + tier.dotX(), top + BookLayout.DOT_Y, radius, color);
     }

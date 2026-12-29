@@ -26,10 +26,8 @@ public class FindWaterBowlGoal extends Goal {
     private boolean isFinishing = false;
     private int finishingTimer = 0;
 
-    // Cada barrido cuesta hasta MAX_PATH_CHECKS pathfindings: no se repite en cada canUse().
     private long lastScanTime = -999;
 
-    // Bowls que no se alcanzaron hace poco: el siguiente barrido sigue por los de detrás.
     private final Reachability.Unreachable unreachable = new Reachability.Unreachable();
     private static final int SCAN_INTERVAL_TICKS = 20;
 
@@ -78,10 +76,6 @@ public class FindWaterBowlGoal extends Goal {
         if (bowlPos != null) navigateToBowl();
     }
 
-    /**
-     * False si ya no hay camino completo hasta el bowl: le han puesto una pared delante a mitad de
-     * camino. En pleno salto no se puede recalcular y se sigue con la ruta que hubiera.
-     */
     private boolean navigateToBowl() {
         return Reachability.repath(critter, bowlPos, 1, pathRange(), speed) != Reachability.Repath.UNREACHABLE;
     }
@@ -121,7 +115,6 @@ public class FindWaterBowlGoal extends Goal {
             critter.setDrinkPos(null);
 
             if (!critter.getNavigation().isInProgress() && !navigateToBowl()) {
-                // Le han puesto una pared delante a mitad de camino: abandonar en vez de empujarla.
                 unreachable.add(bowlPos, critter.level().getGameTime());
                 this.cooldown = 100;
                 this.stop();
@@ -166,7 +159,6 @@ public class FindWaterBowlGoal extends Goal {
         }
     }
 
-    /** Todos los bowls con agua; cuál se alcanza lo decide {@link Reachability}. */
     private List<BlockPos> findWaterBowls() {
         Level level = (Level) critter.level();
         BlockPos origin = critter.blockPosition();

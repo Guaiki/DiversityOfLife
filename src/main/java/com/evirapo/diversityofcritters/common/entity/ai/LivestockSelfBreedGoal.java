@@ -8,13 +8,6 @@ import net.minecraft.world.entity.animal.Animal;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/**
- * Lets a vanilla livestock animal breed without a player: every {@code livestockBreedIntervalSeconds}
- * an idle adult has a coin-flip chance to fall in love together with an idle adult of its kind
- * nearby, as long as the area is below the livestock cap. The vanilla BreedGoal does the rest.
- * Added to the four animals when they join the level (see {@code LivestockEvents}); it takes no
- * goal flags.
- */
 public class LivestockSelfBreedGoal extends Goal {
 
     private static final double PARTNER_RANGE = 8.0D;
@@ -36,7 +29,6 @@ public class LivestockSelfBreedGoal extends Goal {
         long now = animal.level().getGameTime();
         long interval = eco.livestockBreedIntervalSeconds() * 20L;
         if (nextAttemptTick < 0 || nextAttemptTick - now > interval) {
-            // First tick, or the interval was shortened: stagger the herd over one interval.
             nextAttemptTick = now + 1 + animal.getRandom().nextInt((int) Math.max(1, interval));
             return false;
         }

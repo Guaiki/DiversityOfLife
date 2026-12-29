@@ -13,16 +13,6 @@ import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * The wild population of every species, for the whole save.
- *
- * Lives in {@code saves/<world>/data/doc_release_registry.dat}, attached to the Overworld. The file
- * name is the module 2 release registry's: version 1 data is migrated on load, so worlds keep the
- * progress they already made.
- *
- * Floor and cap are applied on write, not on read, so lowering them in the config never leaves an
- * out-of-range value stored.
- */
 public class WildPopulation extends SavedData {
 
     public static final String DATA_NAME = "doc_release_registry";
@@ -30,17 +20,9 @@ public class WildPopulation extends SavedData {
 
     private final Map<DOCSpecies, Integer> populations = new EnumMap<>(DOCSpecies.class);
 
-    // One sample per in-game day, oldest first, for the trend /doc_spawn shows.
     private final Map<DOCSpecies, int[]> history = new EnumMap<>(DOCSpecies.class);
     private long lastSampledDay = Long.MIN_VALUE;
 
-    // ==============================
-    //       LOCK-FREE CACHE
-    // ==============================
-
-    // The spawn cycle reads the population from the chunk generation threads, where touching the
-    // server's DataStorage is not safe. We mirror it into a volatile array that is swapped
-    // wholesale on every write: lock-free reads from any thread.
     private static final int UNKNOWN = -1;
     private static volatile int[] populationCache = freshCache();
 
@@ -50,13 +32,11 @@ public class WildPopulation extends SavedData {
         return cache;
     }
 
-    /** Population, safe to read from any thread. Before the save is loaded, the base population. */
     public static int cachedPopulation(DOCSpecies species) {
         int cached = populationCache[species.ordinal()];
         return cached != UNKNOWN ? cached : defaultPopulation(species);
     }
 
-    /** Called when the server stops, so one world's data does not leak into the next. */
     public static void resetCache() {
         populationCache = freshCache();
     }
@@ -69,32 +49,17 @@ public class WildPopulation extends SavedData {
         populationCache = snapshot;
     }
 
-    /** What a species has before anything is stored: its configured starting population. */
     private static int defaultPopulation(DOCSpecies species) {
         PopulationSettings settings = DOCServerConfig.population();
         return PopulationMath.startingPopulation(species.settings().startingPopulation(),
                 settings.basePopulation(), settings.floor(), settings.cap());
     }
 
-    // ==============================
-    //       ACCESS
-    // ==============================
-
-    /**
-     * The save's population. Creates it if it did not exist.
-     *
-     * Server thread only: DataStorage is not thread-safe. From another thread use
-     * {@link #cachedPopulation(DOCSpecies)}.
-     */
     public static WildPopulation get(MinecraftServer server) {
         return server.overworld().getDataStorage()
                 .computeIfAbsent(WildPopulation::load, WildPopulation::new, DATA_NAME);
     }
 
-    /**
-     * Entry point for the entity hooks: counts an event for whatever species the entity is.
-     * Does nothing for species outside the system (the lion) or off the server.
-     */
     public static void record(Entity entity, PopulationEvent event) {
         DOCSpecies species = DOCSpecies.of(entity);
         MinecraftServer server = entity.getServer();
@@ -107,12 +72,6 @@ public class WildPopulation extends SavedData {
         return stored != null ? stored : defaultPopulation(species);
     }
 
-    /**
-     * Moves the population by the event's configured weight.
-     *
-     * @return the change actually made, after floor and cap. 0 if the weight is 0 or it was
-     *         already at the limit.
-     */
     public int apply(DOCSpecies species, PopulationEvent event, MinecraftServer server) {
         int delta = DOCServerConfig.population().delta(event);
         if (delta == 0) return 0;
@@ -122,12 +81,10 @@ public class WildPopulation extends SavedData {
         return after - before;
     }
 
-    /** Sets the population directly, clamped. For the debug commands. Returns what was stored. */
     public int set(DOCSpecies species, int population, MinecraftServer server) {
         return write(species, population, server);
     }
 
-    /** Back to the starting population, with a clean history. Only for {@code /doc_spawn reset}. */
     public void reset(DOCSpecies species, MinecraftServer server) {
         this.history.remove(species);
         set(species, defaultPopulation(species), server);
@@ -139,11 +96,6 @@ public class WildPopulation extends SavedData {
         }
     }
 
-    /**
-     * Records today's population, once per in-game day. Called from the Overworld tick; it compares
-     * the day number for inequality rather than "greater than", so {@code /time set} going back
-     * still starts a new sample instead of freezing the history.
-     */
     public void sampleDay(long day) {
         if (day == this.lastSampledDay) return;
         this.lastSampledDay = day;
@@ -155,7 +107,6 @@ public class WildPopulation extends SavedData {
         setDirty();
     }
 
-    /** Change over the last week (or since the oldest sample, if the save is younger). */
     public int trend(DOCSpecies species) {
         return PopulationMath.trend(get(species), this.history.getOrDefault(species, new int[0]));
     }
@@ -172,10 +123,6 @@ public class WildPopulation extends SavedData {
         return after;
     }
 
-    /**
-     * Tells every player when a species crosses the endangered line, either way. Only on the
-     * crossing itself: a warning on every death would be noise.
-     */
     private static void announce(MinecraftServer server, DOCSpecies species, int before, int after) {
         PopulationMath.Crossing crossing = PopulationMath.crossing(
                 before, after, DOCServerConfig.population().endangeredThreshold());
@@ -190,10 +137,6 @@ public class WildPopulation extends SavedData {
 
         server.getPlayerList().broadcastSystemMessage(message, false);
     }
-
-    // ==============================
-    //       PERSISTENCE
-    // ==============================
 
     @Override
     public CompoundTag save(CompoundTag tag) {
@@ -237,7 +180,6 @@ public class WildPopulation extends SavedData {
             registry.lastSampledDay = tag.getLong("LastSampledDay");
         }
 
-        // Rewrite in the new format on the next save, so the migration only ever runs once.
         if (legacy) registry.setDirty();
 
         registry.syncCache();

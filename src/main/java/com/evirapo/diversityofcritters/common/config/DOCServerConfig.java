@@ -11,36 +11,19 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * The mod's SERVER-type configuration.
- *
- * Lives in {@code saves/<world>/serverconfig/diversityofcritters-server.toml}, so every save can
- * have its own values and it is synced to the client in multiplayer.
- *
- * Values are read through this class' static methods, which return an immutable cache rebuilt on
- * every config load or reload. Never call {@code ConfigValue.get()} directly from the spawn cycle.
- */
 public final class DOCServerConfig {
 
-    // ==============================
-    //       PER-SPECIES DEFAULTS
-    // ==============================
-
-    /** Banded palm civet: jungle, nocturnal, arboreal. Near threatened in reality, so it starts NT. */
     private static final Defaults CIVET_DEFAULTS =
             new Defaults(0.45D, 2, 4, 55, 140, 7, SkyAccess.NONE, 17);
 
-    /** Verreaux's sifaka: savanna, diurnal, open country. Critically endangered in reality, so it starts CR, at the floor. */
     private static final Defaults SIFAKA_DEFAULTS =
             new Defaults(0.05D, 2, 4, 60, 120, 15, SkyAccess.REQUIRED, 5);
 
-    /** Red and white giant flying squirrel: forest and taiga, arboreal. Least concern, so it starts at the base. */
     private static final Defaults SQUIRREL_DEFAULTS =
             new Defaults(0.65D, 2, 4, 60, 130, 12, SkyAccess.NONE, SpeciesSpawnSettings.BASE_STARTING_POPULATION);
 
-    // ==============================
-    //       SPEC
-    // ==============================
+    private static final Defaults BEAR_CUSCUS_DEFAULTS =
+            new Defaults(0.35D, 1, 2, 55, 140, 15, SkyAccess.NONE, 12);
 
     public static final ForgeConfigSpec SPEC;
 
@@ -127,6 +110,7 @@ public final class DOCServerConfig {
         SETTINGS.put("civet",    new SpeciesSpawnSettings(builder, "civet",    "banded palm civet",   CIVET_DEFAULTS));
         SETTINGS.put("sifaka",   new SpeciesSpawnSettings(builder, "sifaka",   "Verreaux's sifaka",   SIFAKA_DEFAULTS));
         SETTINGS.put("squirrel", new SpeciesSpawnSettings(builder, "squirrel", "giant flying squirrel",  SQUIRREL_DEFAULTS));
+        SETTINGS.put("bear_cuscus", new SpeciesSpawnSettings(builder, "bear_cuscus", "bear cuscus", BEAR_CUSCUS_DEFAULTS));
 
         builder.pop();
 
@@ -169,11 +153,6 @@ public final class DOCServerConfig {
         SPEC = builder.build();
     }
 
-    // ==============================
-    //       CACHE
-    // ==============================
-
-    /** Already-resolved global settings. */
     public record Globals(double maxBonus, int groupCheckRadius, boolean releasedCanDespawn) {}
 
     private static final Globals DEFAULT_GLOBALS = new Globals(2.0D, 24, true);
@@ -181,7 +160,8 @@ public final class DOCServerConfig {
     private static final Map<String, Snapshot> DEFAULT_SPECIES = Map.of(
             "civet",    CIVET_DEFAULTS.toSnapshot(),
             "sifaka",   SIFAKA_DEFAULTS.toSnapshot(),
-            "squirrel", SQUIRREL_DEFAULTS.toSnapshot()
+            "squirrel", SQUIRREL_DEFAULTS.toSnapshot(),
+            "bear_cuscus", BEAR_CUSCUS_DEFAULTS.toSnapshot()
     );
 
     private static final PopulationSettings DEFAULT_POPULATION =
@@ -198,10 +178,6 @@ public final class DOCServerConfig {
     private static volatile Map<String, Snapshot> species = DEFAULT_SPECIES;
     private static volatile EcosystemSettings ecosystem = EcosystemSettings.DEFAULTS;
 
-    /**
-     * Rebuilds the cache from the spec's current values.
-     * Called when the world's config is loaded and when it is reloaded.
-     */
     static void bake() {
         globals = new Globals(
                 MAX_BONUS.get(),
@@ -238,7 +214,6 @@ public final class DOCServerConfig {
         );
     }
 
-    /** Falls back to the defaults when a world's config is unloaded. */
     static void unbake() {
         globals = DEFAULT_GLOBALS;
         species = DEFAULT_SPECIES;
@@ -246,18 +221,10 @@ public final class DOCServerConfig {
         ecosystem = EcosystemSettings.DEFAULTS;
     }
 
-    // ==============================
-    //       READ ACCESS
-    // ==============================
-
     public static Globals globals() {
         return globals;
     }
 
-    /**
-     * One species' settings. Never returns null: if the config has not been loaded yet
-     * (datagen, early startup) it returns the default values.
-     */
     public static Snapshot forSpecies(String key) {
         Snapshot snapshot = species.get(key);
         if (snapshot != null) return snapshot;
@@ -268,7 +235,6 @@ public final class DOCServerConfig {
         throw new IllegalArgumentException("Unknown species in the spawn config: " + key);
     }
 
-    /** {@code [ecosystem]}. Never null: falls back to the defaults outside a world. */
     public static EcosystemSettings ecosystem() {
         return ecosystem;
     }
@@ -277,21 +243,10 @@ public final class DOCServerConfig {
         return globals.releasedCanDespawn();
     }
 
-    /** {@code [spawn.population]}. Never null: falls back to the defaults outside a world. */
     public static PopulationSettings population() {
         return population;
     }
 
-    // ==============================
-    //       WRITE ACCESS (commands)
-    // ==============================
-
-    /**
-     * A species' {@code ConfigValue} handles, so the editing commands can write to them.
-     *
-     * Careful: to READ use {@link #forSpecies(String)}, which returns the cache. This is for
-     * writing only.
-     */
     public static SpeciesSpawnSettings settings(String key) {
         SpeciesSpawnSettings settings = SETTINGS.get(key);
         if (settings == null) {
@@ -300,22 +255,14 @@ public final class DOCServerConfig {
         return settings;
     }
 
-    /** An event's weight handle, for {@code /doc_spawn set weights}. Writing only. */
     public static ForgeConfigSpec.IntValue weightValue(PopulationEvent event) {
         return WEIGHTS.get(event);
     }
 
-    /** False before entering a world: SERVER configs do not exist until a save is open. */
     public static boolean isLoaded() {
         return SPEC.isLoaded();
     }
 
-    /**
-     * Writes a value, persists it to the world's TOML and refreshes the cache.
-     *
-     * The explicit rebake is needed because we cannot rely on Forge's file watcher firing the
-     * reload event in time, and we want the change to take effect on the same tick.
-     */
     public static <T> void set(ForgeConfigSpec.ConfigValue<T> value, T newValue) {
         value.set(newValue);
         SPEC.save();

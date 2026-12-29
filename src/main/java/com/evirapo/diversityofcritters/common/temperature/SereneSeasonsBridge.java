@@ -5,10 +5,6 @@ import net.minecraftforge.fml.ModList;
 import sereneseasons.api.season.Season;
 import sereneseasons.api.season.SeasonHelper;
 
-/**
- * Wrapper opcional de Serene Seasons. Si el mod no está instalado,
- * el offset estacional es 0 y se usa solo la temperatura vanilla del bioma.
- */
 public class SereneSeasonsBridge {
 
     private static final boolean LOADED = ModList.get().isLoaded("sereneseasons");
@@ -22,7 +18,6 @@ public class SereneSeasonsBridge {
         }
     }
 
-    /** Clase interna: solo se carga si Serene Seasons está presente. */
     private static final class Impl {
         static float getOffset(Level level) {
             Season.SubSeason subSeason = SeasonHelper.getSeasonState(level).getSubSeason();

@@ -15,7 +15,6 @@ public class SquirrelMoveControl extends MoveControl {
     private final SquirrelEntity squirrel;
 
     private static final double CLIMB_SPEED = 0.16D;
-    /** Cuánto se empuja el cuerpo contra la pared al trepar, bloques por tick. */
     private static final double WALL_PUSH = 0.15D;
     private static final int POST_CLIMB_DAMPING_TICKS = 6;
     private static final double POST_CLIMB_HORIZONTAL_DAMPING = 0.65D;
@@ -26,7 +25,7 @@ public class SquirrelMoveControl extends MoveControl {
     private int postClimbDampingTicks = 0;
 
     private int landingCooldown = 0;
-    private static final int LANDING_COOLDOWN_TICKS = 15; // limpia velocidad horizontal residual
+    private static final int LANDING_COOLDOWN_TICKS = 15;
 
     public SquirrelMoveControl(SquirrelEntity pMob) {
         super(pMob);
@@ -35,7 +34,6 @@ public class SquirrelMoveControl extends MoveControl {
 
     @Override
     public void tick() {
-        // A ledge climb in progress owns movement outright.
         final MantleController mantle = this.squirrel.mantle();
         if (mantle != null && mantle.tick()) {
             return;
@@ -43,7 +41,6 @@ public class SquirrelMoveControl extends MoveControl {
 
         boolean isGlidingNow = this.squirrel.isGliding();
 
-        // --- GLIDE: manos fuera. SquirrelGlideGoal es dueño de la física. ---
         if (isGlidingNow) {
             this.wasGlidingLastTick = true;
             this.wasClimbingLastTick = false;
@@ -51,8 +48,6 @@ public class SquirrelMoveControl extends MoveControl {
             return;
         }
 
-        // Aterrizaje del glide: mismo tratamiento que el aterrizaje del climb.
-        // (Tercera capa de protección, junto a los dos cooldowns de la entidad.)
         if (this.wasGlidingLastTick) {
             this.wasGlidingLastTick = false;
             this.landingCooldown = LANDING_COOLDOWN_TICKS;
@@ -60,15 +55,11 @@ public class SquirrelMoveControl extends MoveControl {
 
         boolean isClimbingNow = this.squirrel.isClimbing();
 
-        // Aterrizaje del climb: cuando bajaba y acaba de tocar suelo.
         if (this.wasClimbingLastTick && !isClimbingNow && this.squirrel.onGround()) {
             this.landingCooldown = LANDING_COOLDOWN_TICKS;
         }
         if (this.landingCooldown > 0) {
             this.landingCooldown--;
-            // Cero velocidad horizontal durante el aterrizaje: el empuje
-            // residual contra la pared no puede disparar CLIMB_UP vía
-            // horizontalCollision (el bug que motivó el fix del Civet).
             Vec3 motion = this.squirrel.getDeltaMovement();
             this.squirrel.setDeltaMovement(0, motion.y, 0);
         }
@@ -96,12 +87,10 @@ public class SquirrelMoveControl extends MoveControl {
         }
 
         if (!this.squirrel.getNavigation().isDone()) {
-            // Before the climb logic: a climbable column one block high is mantled, not climbed.
             if (mantle != null && mantle.tryStartFromPath()) {
                 return;
             }
             updateClimbDirectionFromPath();
-            // updateClimbDirectionFromPath puede haber entregado el control al glide.
             if (this.squirrel.isGliding()) {
                 this.wasGlidingLastTick = true;
                 return;
@@ -124,9 +113,6 @@ public class SquirrelMoveControl extends MoveControl {
             this.squirrel.setYBodyRot(this.squirrel.getYRot());
             this.squirrel.setSpeed((float)(this.speedModifier * this.squirrel.getAttributeValue(Attributes.MOVEMENT_SPEED)));
 
-            // A block the mantle turned down (approached at a slant, say) is jumped, as a vanilla mob
-            // would. Slabs and stairs are walked up; the path's node over them is a block up too, so
-            // the rise is the probe's, not the node's.
             if (mantle != null && mantle.shouldJumpInstead()) {
                 this.squirrel.getJumpControl().jump();
             }
@@ -153,31 +139,19 @@ public class SquirrelMoveControl extends MoveControl {
         boolean inCooldown = this.squirrel.isInPostDescentCooldown()
                 || this.squirrel.isInPostGlideCooldown();
 
-        // CLIMB_UP: el path sube Y hay pared Y sin cooldowns (idéntico al Civet).
         if (dy > 0 && adjacentToWall && !inCooldown) {
             this.squirrel.setClimbState(SquirrelEntity.CLIMB_UP);
             return;
         }
 
-        // DESCENSO: el path baja, está en el aire y pegado a la pared.
-        // Decisión clave del Módulo 4: glide para caídas largas (>= 3),
-        // CLIMB_DOWN clásico solo para descensos cortos (1-2 bloques).
         if (dy < 0 && adjacentToWall && !onGround && !inCooldown) {
             if (tryHandOffToGlide()) return;
-            // tryHandOffToGlide failed. Only enter CLIMB_DOWN for short structures.
-            // For tall ones the velocity check is the only blocker (squirrel just stepped
-            // off the edge — velocity hasn't built up yet). Returning here lets gravity
-            // act for 1-2 ticks; the next call to tryHandOffToGlide will pass.
             if (this.squirrel.distanceToGround(SquirrelEntity.GLIDE_MIN_AIR + 1) < SquirrelEntity.GLIDE_MIN_AIR) {
                 this.squirrel.setClimbState(SquirrelEntity.CLIMB_DOWN);
             }
             return;
         }
 
-        // Caso especial: onGround SOBRE la cima de una columna trepable.
-        // Igual que el Civet: caminar hacia el nodo de descenso. Al salir del
-        // borde queda en el aire junto al tronco y la rama de arriba (o el
-        // escenario 2 del GlideGoal) resuelve glide vs CLIMB_DOWN según altura.
         if (onGround && !inCooldown) {
             BlockPos below = this.squirrel.blockPosition().below();
             boolean onTopOfClimbable = this.squirrel.level()
@@ -208,11 +182,9 @@ public class SquirrelMoveControl extends MoveControl {
                         }
                     }
                 }
-                // Sin descenso en el path: continuar con movimiento normal.
             }
         }
 
-        // Lookahead de descenso próximo (ya en el aire, sin cooldowns).
         if (dy == 0 && adjacentToWall && !onGround && !inCooldown) {
             int limit = Math.min(nextIdx + LOOKAHEAD_NODES, path.getNodeCount());
             for (int i = nextIdx + 1; i < limit; i++) {
@@ -229,16 +201,7 @@ public class SquirrelMoveControl extends MoveControl {
         }
     }
 
-    /**
-     * Si hay suficiente aire debajo, entrega el control al sistema de glide.
-     * tryStartGlide() re-valida altura/agua/suelo internamente, así que esta
-     * llamada es segura aunque las condiciones cambien en el mismo tick.
-     *
-     * @return true si el glide tomó el control (este MoveControl debe soltar).
-     */
     private boolean tryHandOffToGlide() {
-        // Don't glide while still rising from the climb (cresting a log top): the
-        // squirrel needs to actually be falling before a handoff to glide makes sense.
         if (this.squirrel.getDeltaMovement().y > -0.05D) return false;
         if (this.squirrel.distanceToGround(SquirrelEntity.GLIDE_MIN_AIR + 1) < SquirrelEntity.GLIDE_MIN_AIR) {
             return false;
@@ -254,18 +217,11 @@ public class SquirrelMoveControl extends MoveControl {
         if (this.squirrel.isHanging()) {
             this.squirrel.setDeltaMovement(motion.x, 0.0D, motion.z);
         } else if (this.squirrel.isClimbingDown()) {
-            // CLIMB_DOWN conservado SOLO para descensos cortos (1-2 bloques):
-            // empuje hacia la pared para mantener el hitbox pegado, igual que
-            // el Civet. Los descensos largos jamás llegan aquí — los intercepta
-            // tryHandOffToGlide() en updateClimbDirectionFromPath().
             float yawRad = (float) Math.toRadians(this.squirrel.getClimbFacingYaw());
             double pushX = -Math.sin(yawRad) * 0.15;
             double pushZ = Math.cos(yawRad) * 0.15;
             this.squirrel.setDeltaMovement(pushX, -CLIMB_SPEED, pushZ);
         } else {
-            // CLIMB_UP, pegada a la pared como al bajar: la escalada empieza con la pared hasta a
-            // 0.3 (hasAdjacentClimbableBlock) y en el aire nada más cierra el hueco. La ardilla
-            // juvenil, con su hitbox pequeño, subía el tronco entero despegada de la corteza.
             float yawRad = (float) Math.toRadians(this.squirrel.getClimbFacingYaw());
             this.squirrel.setDeltaMovement(-Math.sin(yawRad) * WALL_PUSH, CLIMB_SPEED, Math.cos(yawRad) * WALL_PUSH);
         }

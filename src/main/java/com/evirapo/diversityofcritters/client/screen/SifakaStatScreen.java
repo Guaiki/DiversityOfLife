@@ -75,12 +75,7 @@ public class SifakaStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
     private static final int INFO_LINE_SPACING = 16;
     private static final float INFO_TEXT_SCALE = 0.85f;
 
-    /**
-     * Fondo real del marco, en px de textura. La imagen mide {@link #TEX_H} de alto, pero sus doce
-     * ultimas filas son transparentes y el panel acaba aqui: lo que se dibuje mas abajo se ve fuera.
-     */
     private static final int PANEL_BOTTOM_TEX_Y = 143;
-    /** Margen interior bajo la ultima linea de informacion, en px de textura. */
     private static final int INFO_BOTTOM_MARGIN = 4;
     private static final int INFO_TEXT_COLOR = 0xFFFFFF;
 
@@ -109,6 +104,9 @@ public class SifakaStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         this.imageHeight = SCALED_H;
     }
 
+    // -----------------------------------------------------------------------
+    // SETUP
+    // -----------------------------------------------------------------------
     @Override
     protected void init() {
         super.init();
@@ -138,6 +136,9 @@ public class SifakaStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         updateButtonsVisibility();
     }
 
+    // -----------------------------------------------------------------------
+    // NETWORK
+    // -----------------------------------------------------------------------
     private void sendSetDiurnal(boolean value) {
         DOCNetworkHandler.CHANNEL.sendToServer(new SetDiurnalMsg(this.entity.getId(), value));
     }
@@ -148,6 +149,9 @@ public class SifakaStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         DOCNetworkHandler.CHANNEL.sendToServer(new ToggleBreedMsg(this.entity.getId(), value));
     }
 
+    // -----------------------------------------------------------------------
+    // INPUT & TICK
+    // -----------------------------------------------------------------------
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         boolean handled = false;
@@ -195,6 +199,9 @@ public class SifakaStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         if (this.pillBtn    != null) { this.pillBtn.visible    = isOwner; this.pillBtn.active    = isOwner; }
     }
 
+    // -----------------------------------------------------------------------
+    // RENDER
+    // -----------------------------------------------------------------------
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
         this.renderBackground(guiGraphics);
@@ -347,18 +354,6 @@ public class SifakaStatScreen extends AbstractContainerScreen<DOCStatsMenu> {
         pose.popPose();
     }
 
-    /**
-     * Alto de linea del bloque de informacion, repartido para que la ultima linea caiga dentro del
-     * marco en vez de un valor fijo.
-     *
-     * <p>Antes se usaba {@link #INFO_LINE_SPACING} tal cual, y con ocho lineas la ultima acababa por
-     * debajo de {@link #PANEL_BOTTOM_TEX_Y}, o sea dibujada fuera del panel. Repartiendo la banda
-     * disponible entre las lineas que haya, anadir una novena las aprieta en lugar de tirarla fuera.
-     *
-     * <p>Se trabaja en el espacio local del {@code pose.scale(INFO_TEXT_SCALE)}, que es donde dibuja
-     * {@code drawString}. {@link #INFO_LINE_SPACING} pasa a ser el tope: si sobra sitio, las lineas
-     * no se separan mas de lo que ya estaban.
-     */
     private float infoLineHeight(int topLocal, int lineCount) {
         float maxSpacing = INFO_LINE_SPACING / INFO_TEXT_SCALE;
         if (lineCount < 2) return maxSpacing;

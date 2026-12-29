@@ -13,10 +13,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/**
- * Which animals each player has registered in the guidebook, kept in the player's persistent data
- * (saved with the player, copied on respawn by {@code GuidebookEvents}).
- */
 public final class GuidebookDiscoveries {
 
     public static final String KEY = "doc_guidebook_discovered";
@@ -28,7 +24,6 @@ public final class GuidebookDiscoveries {
         return ids;
     }
 
-    /** Registers {@code type} for the player. Returns true if it was not registered yet. */
     public static boolean discover(ServerPlayer player, EntityType<?> type) {
         ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(type);
         if (id == null) return false;
@@ -42,7 +37,6 @@ public final class GuidebookDiscoveries {
         return true;
     }
 
-    /** Carries the discoveries from the dead player to the respawned one. */
     public static void copy(Player from, Player to) {
         if (from.getPersistentData().contains(KEY)) {
             to.getPersistentData().put(KEY, from.getPersistentData().getList(KEY, Tag.TAG_STRING).copy());

@@ -1,30 +1,12 @@
 package com.evirapo.diversityofcritters.client.locomotion.math;
 
-/**
- * Weighted mean of the central share of a set of readings.
- *
- * <p>Used for "how far should the body rise or sink": with one foot on a step and three on the
- * floor, a plain mean lifts the body toward the odd foot and hands the other three a correction
- * they never needed. Dropping the outer quarters of the weight on each side lets the majority
- * decide, while staying continuous in the inputs (unlike a median), which matters for a value that
- * feeds a spring every frame.
- */
 public final class TrimmedMean {
 
-    /** Share of the total weight, taken from the middle, that decides the result. */
     public static final float DEFAULT_KEEP = 0.5f;
 
     private TrimmedMean() {
     }
 
-    /**
-     * @param values  the readings
-     * @param weights weight per reading; zero or less ignores it
-     * @param order   scratch of at least {@code count} ints, overwritten
-     * @param count   number of readings
-     * @param keep    share of the weight to keep, in (0, 1]
-     * @return the trimmed mean, or zero when nothing carries weight
-     */
     public static float of(float[] values, float[] weights, int[] order, int count, float keep) {
         float total = 0.0f;
         for (int i = 0; i < count; i++) {
@@ -64,7 +46,6 @@ public final class TrimmedMean {
         return of(values, weights, order, count, DEFAULT_KEEP);
     }
 
-    /** Insertion sort of indices: a handful of legs, no allocation. */
     private static void sortByValue(float[] values, int[] order, int count) {
         for (int i = 0; i < count; i++) {
             order[i] = i;

@@ -16,13 +16,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-/**
- * Who a baby follows and whether a juvenile still gets to eat, headless:
- * {@code gradlew runGameTestServer}.
- *
- * <p>Same walled stone arena as {@link ReachabilityGameTests}. The adult sits in a glass cage so it
- * stays put, and a baby following it walks up to the glass.
- */
 @GameTestHolder(DiversityOfCritters.MODID)
 @PrefixGameTestTemplate(false)
 public final class BabyCareGameTests {
@@ -53,7 +46,6 @@ public final class BabyCareGameTests {
         return helper.spawn(DOCEntities.CIVET.get(), new Vec3(x, 3, z));
     }
 
-    /** An adult civet in a glass cage at (4, 4), so the baby always has the same parent to walk to. */
     private static CivetEntity cagedAdult(GameTestHelper helper) {
         ReachabilityGameTests.sealIn(helper, new BlockPos(4, 3, 4), 1, 2);
         return civetAt(helper, 4.5, 4.5);
@@ -94,7 +86,6 @@ public final class BabyCareGameTests {
         });
     }
 
-    /** Regression: following the parent now claims MOVE, and a newborn must still do it. */
     @GameTest(template = ARENA, timeoutTicks = TIMEOUT, batch = BATCH)
     public static void aNewbornStillFollowsItsMother(GameTestHelper helper) {
         walledFloor(helper);

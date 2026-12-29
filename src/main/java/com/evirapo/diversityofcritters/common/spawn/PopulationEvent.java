@@ -1,11 +1,5 @@
 package com.evirapo.diversityofcritters.common.spawn;
 
-/**
- * Everything that moves a species' wild population, and which way it moves it.
- *
- * How far it moves it is up to the config ({@code [spawn.population.weights]}). The direction is
- * not configurable: a release that subtracted would no longer be a release.
- */
 public enum PopulationEvent {
 
     TAME("tame", -1),
@@ -24,7 +18,6 @@ public enum PopulationEvent {
         this.sign = sign;
     }
 
-    /** Key of this event's weight in the TOML and in {@code /doc_spawn set weights}. */
     public String configKey() {
         return this.configKey;
     }
@@ -33,7 +26,6 @@ public enum PopulationEvent {
         return this.sign;
     }
 
-    /** The change this event makes to the population with the given weight. */
     public int delta(int weight) {
         return this.sign * weight;
     }

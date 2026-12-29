@@ -12,13 +12,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * The bones of one leg, from hip to tip, plus where its sole is.
- *
- * <p>The sole is the lowest point of the tip bone's geometry, measured once at bind time in the
- * tip's own frame: {@link #soleOffset()} units down the tip's local Y. The footprint is the extent
- * of that geometry across X and Z, which is the patch of ground the foot stands on.
- */
 @OnlyIn(Dist.CLIENT)
 public final class LegChain {
 
@@ -40,10 +33,6 @@ public final class LegChain {
         this.footMaxZ = tipBounds[5];
     }
 
-    /**
-     * Resolves a leg by bone names, hip first. Null if any bone is missing, unreachable from the
-     * model root, or the tip has no geometry to stand on.
-     */
     public static @Nullable LegChain of(HierarchicalModel<?> model, String... boneNames) {
         if (boneNames.length == 0) {
             return null;
@@ -78,12 +67,10 @@ public final class LegChain {
         return this.bones;
     }
 
-    /** Model root down to the tip, both included. */
     public List<ModelPart> fromRoot() {
         return this.fromRoot;
     }
 
-    /** Distance from the tip pivot to the sole, along the tip's local +Y, in model units. */
     public float soleOffset() {
         return this.soleOffset;
     }
@@ -104,24 +91,15 @@ public final class LegChain {
         return this.footMaxZ;
     }
 
-    /**
-     * Model-space Y of the sole as currently posed, in model units (+Y down), measured from the
-     * model root. {@code scratch} is overwritten.
-     */
     public float soleModelY(Matrix4f scratch) {
         return modelY(scratch, this.fromRoot, this.soleOffset);
     }
 
-    /**
-     * Model-space Y, in model units, of the point {@code localY} units down the last part of
-     * {@code chain}, with every part in its current pose. {@code scratch} is overwritten.
-     */
     public static float modelY(Matrix4f scratch, List<ModelPart> chain, float localY) {
         scratch.identity();
         for (int i = 0; i < chain.size(); i++) {
             ModelSpace.applyPart(scratch, chain.get(i));
         }
-        // Transform (0, localY, 0) and keep only Y: column 1 times localY, plus the translation.
         final float y = scratch.m11() * (localY / ModelParts.UNITS_PER_BLOCK) + scratch.m31();
         return y * ModelParts.UNITS_PER_BLOCK;
     }

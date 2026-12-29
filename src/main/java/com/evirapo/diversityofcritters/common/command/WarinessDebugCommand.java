@@ -13,13 +13,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-/**
- * {@code /doc_wariness}: estado del sensor de amenazas de los critters cercanos.
- *
- * <p>Lo que mas tiempo ahorra no es ver el estado cuando el sistema funciona, sino saber <b>que
- * puerta esta cerrada</b> cuando no pasa nada: domesticado, {@code !isWary()} o recien nacido apagan
- * el sistema entero, y desde fuera eso se ve exactamente igual que un bug.
- */
 public class WarinessDebugCommand {
 
     private static final double RADIUS = 16.0D;
@@ -60,7 +53,6 @@ public class WarinessDebugCommand {
         return 1;
     }
 
-    /** Lo que esta viendo y decidiendo el sensor ahora mismo. */
     private static void detail(CommandSourceStack source, DiverseCritter critter) {
         ThreatSensor sensor = critter.sensor();
 
@@ -86,13 +78,6 @@ public class WarinessDebugCommand {
         sensor.spawnDebugRings(source.getLevel());
     }
 
-    /**
-     * Quien retiene el flag MOVE y que clip esta sonando.
-     *
-     * <p>Desde fuera del juego, "el goal de huida corre pero no encuentra ruta" y "un goal de idle le
-     * ha robado el flag" se ven <b>exactamente igual</b>: el critter parado con una pose de idle.
-     * Esta seccion es lo unico que los distingue.
-     */
     private static void movement(CommandSourceStack source, DiverseCritter critter) {
         send(source, "  §6sprinting=" + critter.isSprinting()
                 + " moving=" + critter.isMoving()
@@ -111,7 +96,6 @@ public class WarinessDebugCommand {
         send(source, "  §6MOVE held by: " + (holders.length() == 0 ? "nobody" : holders));
     }
 
-    /** Por que esta apagado, o que esta haciendo si no lo esta. */
     private static String reason(DiverseCritter critter) {
         if (!critter.isWary())   return "§cOFF §7- species has not opted in (isWary() = false)";
         if (critter.isTame())    return "§cOFF §7- tamed; this system is for wild critters only";

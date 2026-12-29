@@ -30,7 +30,6 @@ public class FindFoodBowlGoal extends Goal {
 
     private long lastScanTime = -999;
 
-    // Bowls que no se alcanzaron hace poco: el siguiente barrido sigue por los de detrás.
     private final Reachability.Unreachable unreachable = new Reachability.Unreachable();
     private static final int SCAN_INTERVAL_TICKS = 20;
 
@@ -77,11 +76,6 @@ public class FindFoodBowlGoal extends Goal {
         return this.searchRadius * 2.0F;
     }
 
-    /**
-     * False si ya no hay camino completo hasta el bowl: le han puesto una pared delante a mitad de
-     * camino. Mismo objetivo y precisión que la comprobación de {@code canUse()}. En pleno salto no se
-     * puede recalcular y se sigue con la ruta que hubiera.
-     */
     private boolean navigateToBowl() {
         if (bowlPos == null) return false;
         return Reachability.repath(critter, bowlPos, 1, pathRange(), speed) != Reachability.Repath.UNREACHABLE;
@@ -139,7 +133,6 @@ public class FindFoodBowlGoal extends Goal {
     @Nullable
     public BlockPos getBowlPos() { return this.bowlPos; }
 
-    /** Todos los bowls con comida para esta dieta; cuál se alcanza lo decide {@link Reachability}. */
     private List<BlockPos> findFoodBowls() {
         Level level = (Level) critter.level();
         BlockPos origin = critter.blockPosition();

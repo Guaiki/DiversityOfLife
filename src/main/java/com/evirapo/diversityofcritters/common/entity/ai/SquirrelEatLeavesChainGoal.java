@@ -9,16 +9,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Comer hojas. Sustituye a {@link SquirrelEatLeavesGoal}.
- *
- * <p>La búsqueda de hojas se conserva; lo que se va es el {@code EAT_DURATION = 60} y los reintentos
- * de navegación a mano, que ahora los lleva la fase APPROACH de la clase base.
- */
 public class SquirrelEatLeavesChainGoal extends PhasedActivityGoal<DiverseCritter> {
 
-    /** El parámetro de tipo de la clase base es {@code DiverseCritter}, que es quien implementa
-     *  {@code Animatable}; esto guarda la vista tipada para lo específico de la ardilla. */
     private final SquirrelEntity squirrel;
     private final int searchRadius;
     private @Nullable BlockPos leavesPos;
@@ -30,7 +22,6 @@ public class SquirrelEatLeavesChainGoal extends PhasedActivityGoal<DiverseCritte
         super(squirrel, "eat_enter", "eat_loop", "eat_exit");
         this.squirrel = squirrel;
         this.searchRadius = searchRadius;
-        // EATING_IDLE dura 0.5 s (10 ticks); 5-6 pasadas ≈ los 60 ticks del goal anterior.
         repeat(5, 6);
         cooldown(200, 200);
         approach(1.0F + squirrel.getBbWidth() / 2.0F, speed);

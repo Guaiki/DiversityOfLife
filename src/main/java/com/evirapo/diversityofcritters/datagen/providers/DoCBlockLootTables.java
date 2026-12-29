@@ -22,16 +22,12 @@ public class DoCBlockLootTables extends BlockLootSubProvider {
 
     @Override
     protected void generate() {
-        // The dig box spills its contents from onRemove, so the block itself is a plain drop.
         this.dropSelf(DOCBlocks.DIG_BOX.get());
         this.dropSelf(DOCBlocks.AIR_CONDITIONER.get());
         this.dropSelf(DOCBlocks.HUMIDIFIER.get());
         this.dropSelf(DOCBlocks.WATERHOLE.get());
-        // A corpse is eaten, or it rots; breaking it gives nothing.
         this.add(DOCBlocks.CORPSE.get(), noDrop());
 
-        // The bowl keeps what it holds, like a shulker box: the contents ride along in the
-        // item's BlockEntityTag and are loaded back into the block entity when it is placed.
         this.add(DOCBlocks.BOWL.get(), this::createBowlDrop);
     }
 

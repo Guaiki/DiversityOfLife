@@ -11,19 +11,6 @@ import net.minecraft.client.model.geom.builders.*;
 
 public class CivetBabyModel<T extends CivetEntity> extends HierarchicalModel<T> {
 
-    /**
-     * El {@code ModelPart} que envuelve al hueso raiz, y lo que devuelve {@link #root()}.
-     *
-     * <p>No es cosmetico. {@code KeyframeBlender} resuelve cada canal con
-     * {@code HierarchicalModel.getAnyDescendantWithName(nombre)}, que busca <b>una parte que tenga un
-     * hijo con ese nombre</b>. Si {@code root()} devuelve directamente el hueso animado, ese hueso no
-     * es hijo de nadie dentro del arbol que se recorre: la busqueda falla, el {@code ifPresent} no
-     * entra y el canal <b>se descarta en silencio</b> — sin excepcion, sin log, sin nada visible
-     * salvo una animacion que no se mueve del sitio.
-     *
-     * <p>Devolviendo el envoltorio, el hueso pasa a ser hijo suyo y resuelve. Es el mismo patron que
-     * ya usaba {@code SifakaModel}.
-     */
     private final ModelPart meshRoot;
 
     private final ModelPart Bandedpalmcivetkit;
@@ -70,11 +57,6 @@ public class CivetBabyModel<T extends CivetEntity> extends HierarchicalModel<T> 
                           float ageInTicks, float netHeadYaw, float headPitch) {
         this.root().getAllParts().forEach(ModelPart::resetPose);
 
-        // Una sola llamada, a la CAPA 1. El bebé tiene su propia jerarquía de huesos (la raíz se
-        // llama Bandedpalmcivetkit), así que sus clips viven en una capa aparte de los del adulto y
-        // cada modelo lee sólo la suya: cero contaminación cruzada y ningún gate isNewborn()
-        // repartido por el modelo. La prioridad decide qué se ve — dormir gana al llanto, y el
-        // llanto a gatear.
         AnimBlend.applyBlended(this, entity.animator(), ageInTicks, 200L, 1);
     }
 

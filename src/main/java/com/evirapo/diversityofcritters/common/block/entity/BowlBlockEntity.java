@@ -67,8 +67,6 @@ public class BowlBlockEntity extends BlockEntity implements MenuProvider {
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             items.set(i, inventory.getItem(i));
         }
-        // Empty fields are left out so a broken empty bowl drops a plain item that stacks
-        // with fresh ones (the loot table copies these tags into the dropped item).
         ContainerHelper.saveAllItems(tag, items, false);
 
         if (this.waterCharges > 0) {
@@ -91,8 +89,6 @@ public class BowlBlockEntity extends BlockEntity implements MenuProvider {
 
         updateContentState();
 
-        // A bowl placed from a picked-up item goes EMPTY -> WATER above, which refills the
-        // charges; put back the saved level so a half-drunk bowl stays half-drunk.
         if (tag.contains("WaterCharges")) {
             this.waterCharges = tag.getInt("WaterCharges");
         }
@@ -105,8 +101,6 @@ public class BowlBlockEntity extends BlockEntity implements MenuProvider {
             updateContentState();
         }
     }
-
-    // ---- MenuProvider ----
 
     @Override
     public Component getDisplayName() {
@@ -175,7 +169,6 @@ public class BowlBlockEntity extends BlockEntity implements MenuProvider {
 
     public static class BowlLogic {
 
-        /** The meats tag (vanilla and category meats), plus fish and eggs, which bowls always took. */
         public static boolean isMeat(ItemStack stack) {
             return stack.is(com.evirapo.diversityofcritters.misc.tags.DoCTags.Items.MEATS)
                     || stack.is(net.minecraft.world.item.Items.BEEF)

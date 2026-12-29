@@ -10,10 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Registro server-side de las áreas activas de Air Conditioners.
- * Cada block entity se registra al cargar y se elimina al removerse/descargarse.
- */
 public class AirConditionerManager {
 
     public record Area(TemperatureTier tier, int radius) {}
@@ -30,16 +26,11 @@ public class AirConditionerManager {
         if (map != null) map.remove(pos);
     }
 
-    /**
-     * true si la posición está dentro del área de un Air Conditioner en modo frío
-     * (FREEZING/COLD): ahí la nieve y el hielo no deben derretirse (vanilla o Serene Seasons).
-     */
     public static boolean isProtectedFromMelt(Level level, BlockPos pos) {
         TemperatureTier tier = getOverride(level, pos);
         return tier != null && tier.ordinal() <= TemperatureTier.COLD.ordinal();
     }
 
-    /** Devuelve el tier del Air Conditioner más cercano que cubra la posición, o null si ninguno. */
     @Nullable
     public static TemperatureTier getOverride(Level level, BlockPos pos) {
         Map<BlockPos, Area> map = AREAS.get(level.dimension());
@@ -59,7 +50,6 @@ public class AirConditionerManager {
         return best;
     }
 
-    /** Positions of every Air Conditioner whose block is within {@code range} blocks of {@code pos}. */
     public static List<BlockPos> centersWithin(Level level, BlockPos pos, int range) {
         Map<BlockPos, Area> map = AREAS.get(level.dimension());
         if (map == null || map.isEmpty()) return List.of();

@@ -18,23 +18,10 @@ import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 
-/**
- * Rifle de dardos tranquilizantes. Clic derecho mantenido apunta, clic izquierdo apuntando dispara.
- *
- * <p><b>Apuntar es el catalejo vanilla.</b> Zoom, overlay, sensibilidad y mano oculta cuelgan de
- * {@code Player.isScoping()}, y {@code PlayerScopingMixin} hace que también sea cierto con este item
- * en uso. Aquí sólo queda lo propio de usar un item: duración, sonidos y la pose.
- *
- * <p><b>Disparar no pasa por aquí de forma normal.</b> Minecraft tira los clics de ataque mientras se
- * usa un item, así que {@code TranquilizerClientEvents} los recoge antes y manda
- * {@code FireTranquilizerMsg}, que acaba en {@link #fire(ServerPlayer)}.
- */
 public class TranquilizerRifleItem extends Item {
 
-    /** Uno por segundo. */
     public static final int FIRE_COOLDOWN_TICKS = 20;
     private static final float DART_SPEED = 3.5F;
-    /** Lo que dura apuntar sin soltar, como el arco. El catalejo para al minuto. */
     private static final int USE_DURATION = 72000;
 
     public TranquilizerRifleItem(Properties properties) {
@@ -46,8 +33,6 @@ public class TranquilizerRifleItem extends Item {
         return USE_DURATION;
     }
 
-    /** La del arco: en tercera persona se ve apuntando con las dos manos, que es como se coge un rifle.
-     *  En primera persona da igual, porque al apuntar la mano no se dibuja. */
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
         return UseAnim.BOW;
@@ -70,10 +55,6 @@ public class TranquilizerRifleItem extends Item {
         return stack;
     }
 
-    /**
-     * Servidor: dispara si el jugador sigue apuntando con el rifle. El cliente no decide nada; sólo
-     * avisa del clic. Todo se vuelve a comprobar aquí.
-     */
     public static void fire(ServerPlayer player) {
         ItemStack rifle = player.getUseItem();
         if (!player.isUsingItem() || !(rifle.getItem() instanceof TranquilizerRifleItem)) {
@@ -108,7 +89,6 @@ public class TranquilizerRifleItem extends Item {
         player.awardStat(Stats.ITEM_USED.get(rifle.getItem()));
     }
 
-    /** Primero la mano secundaria, como el arco; luego el inventario en orden. */
     private static ItemStack findAmmo(Player player) {
         Item dart = DOCItems.TRANQUILIZER_DART.get();
         ItemStack offhand = player.getOffhandItem();

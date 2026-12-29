@@ -9,7 +9,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-/** A section with no content yet (Plant, Other Life). */
 public class ComingSoonPage extends BookPage {
 
     private final Component title, subtitle;

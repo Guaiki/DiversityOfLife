@@ -13,7 +13,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-/** The book's first spread: title on the left, the section buttons on the right. */
 public class HomePage extends BookPage {
 
     private static final int BUTTON_W = 90, BUTTON_H = 14;
@@ -36,7 +35,6 @@ public class HomePage extends BookPage {
         screen.addPageWidget(new DiscordButton(screen, x, top + 144, BUTTON_W, BUTTON_H));
     }
 
-    /** A section button; with no page yet the button is shown but inactive. */
     private static void button(GuidebookScreen screen, int x, int y, String name, java.util.function.Supplier<BookPage> page) {
         BookButton button = new BookButton(x, y, BUTTON_W, BUTTON_H, key(name), () -> {
             if (page != null) screen.push(page.get());

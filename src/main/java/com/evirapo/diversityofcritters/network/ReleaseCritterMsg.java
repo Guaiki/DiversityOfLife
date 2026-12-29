@@ -46,7 +46,6 @@ public class ReleaseCritterMsg {
             DOCSpecies species = DOCSpecies.of(ta);
             MinecraftServer server = player.getServer();
 
-            // Species outside the system (the lion) or no server: release without counting.
             if (species == null || server == null || !(ta instanceof DiverseCritter critter)) {
                 untame(ta);
                 player.displayClientMessage(
@@ -56,9 +55,6 @@ public class ReleaseCritterMsg {
                 return;
             }
 
-            // No per-animal anti-farming needed any more: taming took this animal out of the
-            // population, releasing puts it back. Tame-release loops net zero. What really adds is
-            // releasing an animal born in captivity, which is the point; the cap bounds it.
             WildPopulation population = WildPopulation.get(server);
             population.apply(species, PopulationEvent.RELEASE, server);
 
@@ -71,13 +67,6 @@ public class ReleaseCritterMsg {
         ctx.get().setPacketHandled(true);
     }
 
-    /**
-     * Returns the animal to its wild state.
-     *
-     * We deliberately do NOT call setPersistenceRequired(): that flag is private in Mob and cannot
-     * be reverted, and it would also override the wild-fauna despawn implemented by
-     * {@link DiverseCritter#removeWhenFarAway(double)}.
-     */
     private static void untame(TamableAnimal ta) {
         ta.setTame(false);
         ta.setOwnerUUID(null);

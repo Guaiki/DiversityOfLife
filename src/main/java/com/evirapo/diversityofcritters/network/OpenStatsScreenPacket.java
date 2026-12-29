@@ -1,9 +1,11 @@
 package com.evirapo.diversityofcritters.network;
 
 import com.evirapo.diversityofcritters.client.menu.DOCStatsMenu;
+import com.evirapo.diversityofcritters.client.screen.BearCuscusStatScreen;
 import com.evirapo.diversityofcritters.client.screen.CivetStatScreen;
 import com.evirapo.diversityofcritters.client.screen.SifakaStatScreen;
 import com.evirapo.diversityofcritters.client.screen.SquirrelStatScreen;
+import com.evirapo.diversityofcritters.common.entity.custom.BearCuscusEntity;
 import com.evirapo.diversityofcritters.common.entity.custom.CivetEntity;
 import com.evirapo.diversityofcritters.common.entity.custom.SifakaEntity;
 import com.evirapo.diversityofcritters.common.entity.custom.SquirrelEntity;
@@ -47,6 +49,8 @@ public record OpenStatsScreenPacket (int containerId, int entityId) {
                             Minecraft.getInstance().setScreen(new SquirrelStatScreen(menu, localplayer.getInventory(), critter));
                         } else if (critter instanceof SifakaEntity) {
                             Minecraft.getInstance().setScreen(new SifakaStatScreen(menu, localplayer.getInventory(), critter));
+                        } else if (critter instanceof BearCuscusEntity) {
+                            Minecraft.getInstance().setScreen(new BearCuscusStatScreen(menu, localplayer.getInventory(), critter));
                         }
                     }
                 }

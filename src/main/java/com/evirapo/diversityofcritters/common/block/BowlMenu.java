@@ -50,7 +50,7 @@ public class BowlMenu extends AbstractContainerMenu {
             for (int col = 0; col < 9; ++col) {
                 this.addSlot(new Slot(playerInv, col + row * 9 + 9,
                         8 + col * 18,
-                        invStartY + row * 18));  // 84, 102, 120
+                        invStartY + row * 18));
             }
         }
 
@@ -90,7 +90,7 @@ public class BowlMenu extends AbstractContainerMenu {
             ItemStack stack = slot.getItem();
             itemstack = stack.copy();
 
-            int containerSlots = this.container.getContainerSize(); // ahora 9
+            int containerSlots = this.container.getContainerSize();
 
             if (index < containerSlots) {
                 if (!this.moveItemStackTo(stack, containerSlots, this.slots.size(), true)) {

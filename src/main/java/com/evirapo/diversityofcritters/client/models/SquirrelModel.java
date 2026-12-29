@@ -26,11 +26,9 @@ import java.util.Set;
 
 public class SquirrelModel<T extends SquirrelEntity> extends HierarchicalModel<T> implements ILocomotionModel<T> {
 
-    /** The model is drawn at half size, like the civet's. */
     private static final float MODEL_SCALE = 0.5F;
 
     private static final Set<String> HEAD_TRACKING_ANIMS = Set.of("idle", "walk", "run");
-    /** The walk cycle, which a mantle holds back while it poses the legs itself. */
     private static final Set<String> GAIT_ANIMS = Set.of("walk", "run");
 
     private final LookAtAdditive<T, SquirrelModel<T>> lookAt =
@@ -42,7 +40,6 @@ public class SquirrelModel<T extends SquirrelEntity> extends HierarchicalModel<T
                     });
 
     private final LocomotionRig<T> locomotionRig;
-    /** The pose before the walk cycle, for a mantle to fade it back out. */
     private final PoseSnapshot beforeGait;
 
     private boolean isClimbingRender = false;
@@ -115,12 +112,9 @@ public class SquirrelModel<T extends SquirrelEntity> extends HierarchicalModel<T
         this.Leg2        = this.squirrel.getChild("Leg2");
         this.Toe2        = this.Leg2.getChild("Toe2");
 
-        // The legs hang straight from the root; their feet and toes ride along rigidly.
-        // Front left/right, rear left/right; the first leads the grips of a mantle.
         this.locomotionRig = QuadrupedRig.<T, SquirrelModel<T>>builder(this)
                 .pelvis("root")
                 .legs("Leg4", "Leg3", "Leg", "Leg2")
-                // Starting values, to be tuned by eye with the overlay (F6) and bypass (F9).
                 .stabilise("Head", 0.6F)
                 .lag("Tail", 0.1F, 0.3F, 35.0F)
                 .arch("Head", 0.5F)
@@ -170,7 +164,6 @@ public class SquirrelModel<T extends SquirrelEntity> extends HierarchicalModel<T
         PartDefinition cube_r2 = Head.addOrReplaceChild("cube_r2",
                 CubeListBuilder.create().texOffs(42, 61).addBox(0.0F, -2.5F, 0.0F, 3.0F, 5.0F, 0.0F, new CubeDeformation(0.0F)),
                 PartPose.offsetAndRotation(3.5F, 0.9195F, -3.9571F, 0.0F, -0.7854F, 0.0F));
-
 
         PartDefinition Eyes = Head.addOrReplaceChild("Eyes",
                 CubeListBuilder.create(), PartPose.offset(0.0F, 0.0F, 0.0F));
@@ -286,17 +279,15 @@ public class SquirrelModel<T extends SquirrelEntity> extends HierarchicalModel<T
         return LayerDefinition.create(meshdefinition, 256, 256);
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  ANIMATION
-    // ─────────────────────────────────────────────────────────────────────────
+    // -----------------------------------------------------------------------
+    // ANIMATION
+    // -----------------------------------------------------------------------
 
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
         this.root().getAllParts().forEach(ModelPart::resetPose);
         this.animatePose(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-        // Last, so it corrects the finished pose. Runs even when the animation stood the rig down
-        // (sleeping, gliding, climbing): that is what lets it fade out instead of snapping off.
         this.locomotionRig.apply(entity, Minecraft.getInstance().getPartialTick());
     }
 
@@ -317,7 +308,6 @@ public class SquirrelModel<T extends SquirrelEntity> extends HierarchicalModel<T
             this.applyStatic(SquirrelAnims.BABY);
         }
 
-        // A mantle poses the legs itself; the walk cycle steps aside for it.
         Animation current = entity.animator().getCurrent(0);
         float gaitHold = current != MobAnimator.EMPTY && GAIT_ANIMS.contains(current.getName())
                 ? this.locomotionRig.mantleCycleHold(entity) : 0.0F;
@@ -376,9 +366,9 @@ public class SquirrelModel<T extends SquirrelEntity> extends HierarchicalModel<T
         this.Glide_torse.xScale = 0.0F; this.Glide_torse.yScale = 0.0F; this.Glide_torse.zScale = 0.0F;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  RENDER
-    // ─────────────────────────────────────────────────────────────────────────
+    // -----------------------------------------------------------------------
+    // RENDER
+    // -----------------------------------------------------------------------
 
     public void translateToBone11(PoseStack poseStack) {
         this.applyRootTransform(poseStack);
@@ -416,10 +406,6 @@ public class SquirrelModel<T extends SquirrelEntity> extends HierarchicalModel<T
         return squirrel;
     }
 
-    /**
-     * Shared with the locomotion rig and the leaf layer, so bones are placed in the world exactly
-     * where they are drawn.
-     */
     @Override
     public void applyRootTransform(PoseStack poseStack) {
         poseStack.scale(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);

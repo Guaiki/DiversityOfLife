@@ -14,10 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * The team on the credits page, grouped by role in the order they are shown, and the Discord invite,
- * from {@code guidebook/credits.json}. Each role is a lang key suffix ({@code guidebook.role.<role>}).
- */
 public record Credits(List<Group> team, String discord) {
 
     public record Group(String role, List<String> names) {

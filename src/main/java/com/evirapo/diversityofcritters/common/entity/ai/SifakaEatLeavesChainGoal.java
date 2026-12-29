@@ -9,11 +9,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Eating leaves. Replaces {@link SifakaEatPlantGoal}, the same way {@link SquirrelEatLeavesChainGoal}
- * replaced the squirrel's: the leaf search stays, the approach and the timing move to the base class,
- * and the animator plays the eat_enter / eat_loop / eat_exit chain.
- */
 public class SifakaEatLeavesChainGoal extends PhasedActivityGoal<DiverseCritter> {
 
     private final SifakaEntity sifaka;
@@ -27,7 +22,6 @@ public class SifakaEatLeavesChainGoal extends PhasedActivityGoal<DiverseCritter>
         super(sifaka, "eat_enter", "eat_loop", "eat_exit");
         this.sifaka = sifaka;
         this.searchRadius = searchRadius;
-        // EATING_IDLE lasts 0.5 s (10 ticks); 5-6 passes is about the old goal's 60 ticks.
         repeat(5, 6);
         cooldown(200, 200);
         approach(1.0F + sifaka.getBbWidth() / 2.0F, speed);

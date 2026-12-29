@@ -20,11 +20,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
 
-/**
- * What a predator's kill leaves behind: a food source for any meat eater, a few portions of the
- * meat of the prey's category, that rots away. Placed by {@code CorpseEvents}; it has no item and
- * drops nothing. Animals walk over it.
- */
 public class CorpseBlock extends BaseEntityBlock {
 
     private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 4, 14);
