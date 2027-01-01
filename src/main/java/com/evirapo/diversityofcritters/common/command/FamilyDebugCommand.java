@@ -1,7 +1,7 @@
 package com.evirapo.diversityofcritters.common.command;
 
 import com.evirapo.diversityofcritters.common.entity.custom.base.DiverseCritter;
-import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -16,10 +16,9 @@ public class FamilyDebugCommand {
 
     private static final double RADIUS = 24.0D;
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("doc_family")
-                .requires(source -> source.hasPermission(2))
-                .executes(context -> run(context.getSource())));
+    static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("family")
+                .executes(context -> run(context.getSource()));
     }
 
     private static int run(CommandSourceStack source) {

@@ -16,8 +16,8 @@ import java.util.function.Function;
 public class FindWaterBowlGoal extends Goal {
 
     private final DiverseCritter critter;
-    private final double speed;
     private final int searchRadius;
+    private final BowlApproach approach;
 
     private BlockPos bowlPos;
     private int drinkTimer = 0;
@@ -33,8 +33,8 @@ public class FindWaterBowlGoal extends Goal {
 
     public FindWaterBowlGoal(DiverseCritter critter, double speed, int searchRadius) {
         this.critter = critter;
-        this.speed = speed;
         this.searchRadius = searchRadius;
+        this.approach = new BowlApproach(critter, speed, pathRange());
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -73,11 +73,7 @@ public class FindWaterBowlGoal extends Goal {
         critter.setIsDrinking(false);
         critter.setDrinkPos(null);
 
-        if (bowlPos != null) navigateToBowl();
-    }
-
-    private boolean navigateToBowl() {
-        return Reachability.repath(critter, bowlPos, 1, pathRange(), speed) != Reachability.Repath.UNREACHABLE;
+        if (bowlPos != null) approach.start(bowlPos);
     }
 
     private float pathRange() {
@@ -107,14 +103,14 @@ public class FindWaterBowlGoal extends Goal {
 
         if (bowlPos == null) return;
 
-        boolean isCloseEnough = BowlFeedingHelper.isWithinReach(critter, bowlPos);
+        BowlApproach.Step step = approach.tick(bowlPos);
         Vec3 bowlCenter = Vec3.atBottomCenterOf(bowlPos);
 
-        if (!isCloseEnough) {
+        if (step != BowlApproach.Step.ARRIVED) {
             critter.setIsDrinking(false);
             critter.setDrinkPos(null);
 
-            if (!critter.getNavigation().isInProgress() && !navigateToBowl()) {
+            if (step == BowlApproach.Step.UNREACHABLE) {
                 unreachable.add(bowlPos, critter.level().getGameTime());
                 this.cooldown = 100;
                 this.stop();

@@ -19,6 +19,7 @@ public final class DrinkingGameTests {
     private static final int TIMEOUT = 600;
     private static final int NOON = 6000;
     private static final int MIDNIGHT = 18000;
+    private static final double AT_THE_EDGE = 0.5;
 
     private DrinkingGameTests() {
     }
@@ -49,6 +50,15 @@ public final class DrinkingGameTests {
         T critter = helper.spawn(type, new Vec3(3.5, 3, 3.5));
         critter.setThirst(critter.maxThirst() / 4);
 
+        helper.onEachTick(() -> {
+            if (!critter.IsDrinking() || critter.getDrinkPos() == null) return;
+            Vec3 water = Vec3.atBottomCenterOf(critter.getDrinkPos());
+            double dx = Math.max(0.0, Math.abs(critter.getX() - water.x) - 0.5);
+            double dz = Math.max(0.0, Math.abs(critter.getZ() - water.z) - 0.5);
+            if (Math.hypot(dx, dz) > AT_THE_EDGE) {
+                helper.fail("it drinks from " + Math.hypot(dx, dz) + " blocks away from the water");
+            }
+        });
         helper.succeedWhen(() -> {
             helper.assertTrue(critter.getThirst() == critter.maxThirst(), "waiting for it to drink");
             helper.killAllEntities();

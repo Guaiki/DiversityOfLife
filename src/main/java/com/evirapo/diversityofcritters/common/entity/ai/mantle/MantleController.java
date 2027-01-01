@@ -25,6 +25,8 @@ public final class MantleController {
     private static final int LIP_CHECK_INTERVAL = 4;
     private static final double LIP_TOLERANCE = 0.0625;
     private static final double COMPLETE_ONTO_TOP = 0.05;
+    private static final double FIT_TOLERANCE = 1.0e-3;
+    private static final double MAX_RETREAT = 0.1;
 
     public static final float MIN_TIME_SCALE = 0.05f;
     public static final float MAX_TIME_SCALE = 1.0f;
@@ -52,6 +54,7 @@ public final class MantleController {
 
     private boolean active;
     private long probedTick = Long.MIN_VALUE;
+    private long misalignedTick = Long.MIN_VALUE;
     private boolean fromPath;
     private boolean fromClimb;
     private boolean holdsGravity;
@@ -102,6 +105,13 @@ public final class MantleController {
         if (!s.found || s.continuesUp || s.confidence < this.profile.minConfidence) {
             return false;
         }
+        if (this.pastFace(s.facing, s.wallCoord) + this.critter.getBbWidth() * 0.5 > MAX_RETREAT) {
+            return false;
+        }
+        if (!this.fitsOnTop(s.facing, s.wallCoord, s.lipY)) {
+            this.misalignedTick = this.probedTick;
+            return false;
+        }
         this.start(s, fromPath, false);
         return true;
     }
@@ -115,7 +125,7 @@ public final class MantleController {
         this.probedTick = this.critter.level().getGameTime();
         final LedgeSample s = this.sample;
         if (!s.found || s.continuesUp || s.confidence < this.profile.minConfidence
-                || s.lipHeight > this.climbCrestHeight()) {
+                || s.lipHeight > this.climbCrestHeight() || !this.fitsOnTop(s.facing, s.wallCoord, s.lipY)) {
             return false;
         }
         this.start(s, false, true);
@@ -192,6 +202,7 @@ public final class MantleController {
         final LedgeSample s = this.sample;
         final boolean jump = !this.active
                 && this.probedTick == this.critter.level().getGameTime()
+                && this.misalignedTick != this.probedTick
                 && s.hasWall()
                 && !s.continuesUp
                 && (s.found || s.lipHeight > this.critter.maxUpStep())
@@ -288,9 +299,9 @@ public final class MantleController {
     }
 
     private void interrupt(String reason) {
-        if (MantleMotion.completesWhenInterrupted(this.progress.h)) {
-            final double along = this.wallCoord + (this.facing.getStepX() + this.facing.getStepZ())
-                    * (this.critter.getBbWidth() * 0.5 + COMPLETE_ONTO_TOP);
+        if (MantleMotion.completesWhenInterrupted(this.progress.h)
+                && this.fitsOnTop(this.facing, this.wallCoord, this.lipY)) {
+            final double along = this.landingAlong(this.facing, this.wallCoord);
             if (this.facing.getStepX() != 0) {
                 this.critter.setPos(along, this.lipY, this.critter.getZ());
             } else {
@@ -358,10 +369,26 @@ public final class MantleController {
                 && Math.abs(this.lip.getY() + shape.max(Direction.Axis.Y) - this.lipY) <= LIP_TOLERANCE;
     }
 
+    private double landingAlong(Direction toward, double wall) {
+        return wall + (toward.getStepX() + toward.getStepZ()) * (this.critter.getBbWidth() * 0.5 + COMPLETE_ONTO_TOP);
+    }
+
+    private boolean fitsOnTop(Direction toward, double wall, double top) {
+        final double along = this.landingAlong(toward, wall);
+        final double dx = toward.getStepX() != 0 ? along - this.critter.getX() : 0.0;
+        final double dz = toward.getStepZ() != 0 ? along - this.critter.getZ() : 0.0;
+        return this.critter.level().noCollision(this.critter,
+                this.critter.getBoundingBox().move(dx, top - this.critter.getY(), dz).deflate(FIT_TOLERANCE));
+    }
+
     private double pastFace() {
-        return this.facing.getStepX() != 0
-                ? this.facing.getStepX() * (this.critter.getX() - this.wallCoord)
-                : this.facing.getStepZ() * (this.critter.getZ() - this.wallCoord);
+        return this.pastFace(this.facing, this.wallCoord);
+    }
+
+    private double pastFace(Direction toward, double wall) {
+        return toward.getStepX() != 0
+                ? toward.getStepX() * (this.critter.getX() - wall)
+                : toward.getStepZ() * (this.critter.getZ() - wall);
     }
 
     private void lockRotation() {

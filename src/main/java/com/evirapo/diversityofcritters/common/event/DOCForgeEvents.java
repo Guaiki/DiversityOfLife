@@ -1,14 +1,7 @@
 package com.evirapo.diversityofcritters.common.event;
 
 import com.evirapo.diversityofcritters.DiversityOfCritters;
-import com.evirapo.diversityofcritters.common.command.CivetDebugCommand;
-import com.evirapo.diversityofcritters.common.command.WarinessDebugCommand;
-import com.evirapo.diversityofcritters.common.command.FamilyDebugCommand;
-import com.evirapo.diversityofcritters.common.command.SetNeedsCommand;
-import com.evirapo.diversityofcritters.common.command.SetPregnancyCommand;
-import com.evirapo.diversityofcritters.common.command.SpawnDebugCommand;
-import com.evirapo.diversityofcritters.common.command.LivestockDebugCommand;
-import com.evirapo.diversityofcritters.common.command.CorpseDebugCommand;
+import com.evirapo.diversityofcritters.common.command.DOCCommands;
 import com.evirapo.diversityofcritters.common.spawn.WildPopulation;
 import com.evirapo.diversityofcritters.common.spawn.SpawnRuleEngine;
 import com.mojang.logging.LogUtils;
@@ -43,14 +36,7 @@ public class DOCForgeEvents {
 
     @SubscribeEvent
     public static void onCommandsRegister(RegisterCommandsEvent event) {
-        SetPregnancyCommand.register(event.getDispatcher());
-        SetNeedsCommand.register(event.getDispatcher());
-        CivetDebugCommand.register(event.getDispatcher());
-        WarinessDebugCommand.register(event.getDispatcher());
-        FamilyDebugCommand.register(event.getDispatcher());
-        SpawnDebugCommand.register(event.getDispatcher());
-        LivestockDebugCommand.register(event.getDispatcher());
-        CorpseDebugCommand.register(event.getDispatcher());
+        DOCCommands.register(event.getDispatcher());
     }
 
     @SubscribeEvent

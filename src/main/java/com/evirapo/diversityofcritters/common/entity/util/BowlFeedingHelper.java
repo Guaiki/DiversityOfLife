@@ -14,8 +14,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class BowlFeedingHelper {
+
+    private static final double STOP_GAP = 0.1D;
+    private static final double KEEP_GAP = 0.25D;
+
+    public static boolean isAtBowl(DiverseCritter critter, BlockPos bowlPos) {
+        VoxelShape shape = critter.level().getBlockState(bowlPos).getShape(critter.level(), bowlPos);
+        if (shape.isEmpty() || !isWithinReach(critter, bowlPos)) return false;
+        double reach = (critter.getBbWidth() + shape.bounds().getXsize()) / 2.0D
+                + (critter.IsDrinking() ? KEEP_GAP : STOP_GAP);
+        double dx = bowlPos.getX() + 0.5D - critter.getX();
+        double dz = bowlPos.getZ() + 0.5D - critter.getZ();
+        return dx * dx + dz * dz <= reach * reach;
+    }
 
     public static boolean isWithinReach(DiverseCritter critter, BlockPos bowlPos) {
         double width = critter.getBbWidth();

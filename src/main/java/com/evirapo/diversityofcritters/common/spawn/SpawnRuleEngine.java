@@ -255,7 +255,7 @@ public final class SpawnRuleEngine {
     }
 
     // -----------------------------------------------------------------------
-    // DIAGNOSTICS (/doc_spawn here)
+    // DIAGNOSTICS (/doc spawn here)
     // -----------------------------------------------------------------------
 
     public record DiagnosticLine(String label, boolean passed, String detail) {}
@@ -314,7 +314,7 @@ public final class SpawnRuleEngine {
     }
 
     // -----------------------------------------------------------------------
-    // TRACE (/doc_spawn why)
+    // TRACE (/doc spawn why)
     // -----------------------------------------------------------------------
 
     public static void setTracing(DOCSpecies species, boolean enabled) {

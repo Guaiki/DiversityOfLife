@@ -1,8 +1,8 @@
 package com.evirapo.diversityofcritters.common.command;
 
 import com.evirapo.diversityofcritters.common.entity.custom.base.DiverseCritter;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -13,16 +13,14 @@ import java.util.List;
 
 public class SetPregnancyCommand {
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("doc_pregnancy")
-                .requires(source -> source.hasPermission(2))
+    static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("pregnancy")
                 .then(Commands.argument("ticks", IntegerArgumentType.integer(0))
                         .executes(context -> setPregnancyInArea(
                                 context.getSource(),
                                 IntegerArgumentType.getInteger(context, "ticks")
                         ))
-                )
-        );
+                );
     }
 
     private static int setPregnancyInArea(CommandSourceStack source, int ticks) {

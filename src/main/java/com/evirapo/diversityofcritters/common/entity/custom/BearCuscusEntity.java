@@ -63,7 +63,6 @@ public class BearCuscusEntity extends DiverseCritter {
     private static final double ADULT_SPEED = 0.17D;
     private static final double JUVENILE_SPEED = 0.14D;
     private static final double NEWBORN_SPEED = 0.1D;
-    private static final int CRY_HUNGER = 3000;
 
     private int tamingFeedsLeft = 0;
 
@@ -223,7 +222,7 @@ public class BearCuscusEntity extends DiverseCritter {
                 this.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(speed);
             }
 
-            boolean crying = this.isNewborn() && this.getHunger() < CRY_HUNGER;
+            boolean crying = this.needsNursing();
             if (crying && (!this.isCrying() || this.tickCount % 80 == 0)) {
                 this.playSound(SoundEvents.FOX_SCREECH, 0.5F, 2.0F);
             }

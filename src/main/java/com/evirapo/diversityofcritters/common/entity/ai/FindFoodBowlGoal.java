@@ -17,16 +17,13 @@ import java.util.function.Function;
 public class FindFoodBowlGoal extends Goal {
 
     private final DiverseCritter critter;
-    private final double speed;
     private final int searchRadius;
+    private final BowlApproach approach;
 
     private BlockPos bowlPos;
     private int eatTimer = 0;
     private int cooldown = 0;
     private static final int EAT_INTERVAL = 40;
-
-    private int navigationRetryTimer = 0;
-    private static final int NAV_RETRY_INTERVAL = 40;
 
     private long lastScanTime = -999;
 
@@ -35,8 +32,8 @@ public class FindFoodBowlGoal extends Goal {
 
     public FindFoodBowlGoal(DiverseCritter critter, double speed, int searchRadius) {
         this.critter = critter;
-        this.speed = speed;
         this.searchRadius = searchRadius;
+        this.approach = new BowlApproach(critter, speed, pathRange());
         this.setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -67,18 +64,12 @@ public class FindFoodBowlGoal extends Goal {
     @Override
     public void start() {
         eatTimer = 0;
-        navigationRetryTimer = 0;
         critter.setIsDrinking(false);
-        if (bowlPos != null) navigateToBowl();
+        if (bowlPos != null) approach.start(bowlPos);
     }
 
     private float pathRange() {
         return this.searchRadius * 2.0F;
-    }
-
-    private boolean navigateToBowl() {
-        if (bowlPos == null) return false;
-        return Reachability.repath(critter, bowlPos, 1, pathRange(), speed) != Reachability.Repath.UNREACHABLE;
     }
 
     @Override
@@ -93,19 +84,15 @@ public class FindFoodBowlGoal extends Goal {
     public void tick() {
         if (bowlPos == null) return;
 
-        boolean isCloseEnough = BowlFeedingHelper.isWithinReach(critter, bowlPos);
+        BowlApproach.Step step = approach.tick(bowlPos);
         Vec3 bowlCenter = Vec3.atBottomCenterOf(bowlPos);
 
-        if (!isCloseEnough) {
+        if (step != BowlApproach.Step.ARRIVED) {
             critter.setIsDrinking(false);
-            navigationRetryTimer++;
-            if (!critter.getNavigation().isInProgress() || navigationRetryTimer >= NAV_RETRY_INTERVAL) {
-                navigationRetryTimer = 0;
-                if (!navigateToBowl()) {
-                    unreachable.add(bowlPos, critter.level().getGameTime());
-                    this.cooldown = 100;
-                    this.stop();
-                }
+            if (step == BowlApproach.Step.UNREACHABLE) {
+                unreachable.add(bowlPos, critter.level().getGameTime());
+                this.cooldown = 100;
+                this.stop();
             }
             return;
         }

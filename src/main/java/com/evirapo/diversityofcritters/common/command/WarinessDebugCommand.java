@@ -2,7 +2,7 @@ package com.evirapo.diversityofcritters.common.command;
 
 import com.evirapo.diversityofcritters.common.entity.custom.base.DiverseCritter;
 import com.evirapo.diversityofcritters.common.entity.util.ThreatSensor;
-import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -17,10 +17,9 @@ public class WarinessDebugCommand {
 
     private static final double RADIUS = 16.0D;
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("doc_wariness")
-                .requires(source -> source.hasPermission(2))
-                .executes(context -> run(context.getSource())));
+    static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("wariness")
+                .executes(context -> run(context.getSource()));
     }
 
     private static int run(CommandSourceStack source) {

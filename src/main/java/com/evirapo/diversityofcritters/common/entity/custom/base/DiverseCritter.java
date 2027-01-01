@@ -167,6 +167,8 @@ public abstract class DiverseCritter extends TamableAnimal
 
     private static final int HEAL_INTERVAL_TICKS = 1200;
 
+    private static final int CRY_HUNGER = 3000;
+
     public static final double CAREGIVER_RANGE = 32.0D;
 
     public static final int ORPHAN_TIMEOUT_TICKS = 1200;
@@ -559,6 +561,7 @@ public abstract class DiverseCritter extends TamableAnimal
 
     public boolean isJuvenile() {return this.entityData.get(IS_JUVENILE);}
     public boolean isNewborn() {return this.isBaby() && !isJuvenile();}
+    protected boolean needsNursing() { return this.isNewborn() && (this.getHunger() < CRY_HUNGER || this.isThirsty()); }
 
     public boolean isCrying() { return this.entityData.get(IS_CRYING); }
     public void setCrying(boolean val) { this.entityData.set(IS_CRYING, val); }
@@ -911,6 +914,7 @@ public abstract class DiverseCritter extends TamableAnimal
 
     private static final double HEAD_ON = 0.5;
     private static final double SIDESTEP = 0.04;
+    private static final double AIRBORNE_PUSH = 0.2;
 
     @Override
     public void push(Entity other) {
@@ -929,6 +933,24 @@ public abstract class DiverseCritter extends TamableAnimal
             return;
         }
         this.push(-Math.cos(yaw) * SIDESTEP, 0.0D, -Math.sin(yaw) * SIDESTEP);
+    }
+
+    @Override
+    public void push(double pushX, double y, double pushZ) {
+        final double scale = this.onGround() ? 1.0D : AIRBORNE_PUSH;
+        final double x = pushX * scale;
+        final double z = pushZ * scale;
+        final double yaw = Math.toRadians(this.getYRot());
+        final double aheadX = -Math.sin(yaw);
+        final double aheadZ = Math.cos(yaw);
+        final double back = -(x * aheadX + z * aheadZ);
+        if (back <= 0.0D) {
+            super.push(x, y, z);
+            return;
+        }
+        final double side = x * aheadZ - z * aheadX;
+        final double aside = Math.copySign(Math.sqrt(x * x + z * z), side);
+        super.push(aheadZ * aside, y, -aheadX * aside);
     }
 
     private void slideOffEdge() {
@@ -1192,7 +1214,7 @@ public abstract class DiverseCritter extends TamableAnimal
         if (getSleepState() != SleepState.AWAKE) setTarget(null);
         super.aiStep();
         if (!this.level().isClientSide) {
-            boolean movingNow = this.getDeltaMovement().horizontalDistanceSqr() > 2.5E-7
+            boolean movingNow = this.zza > 0.0F && this.getDeltaMovement().horizontalDistanceSqr() > 2.5E-7
                     || !this.getNavigation().isDone();
             boolean moving = this.movingHysteresis.tick(movingNow);
             if (moving != this.entityData.get(IS_MOVING)) {

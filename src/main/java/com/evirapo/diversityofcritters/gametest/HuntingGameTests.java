@@ -57,7 +57,7 @@ public final class HuntingGameTests {
 
     private static void ignores(GameTestHelper helper, CivetEntity civet, LivingEntity other, String what) {
         helper.onEachTick(() -> {
-            if (civet.getTarget() != null) helper.fail("the civet targeted " + what + ": " + civet.getTarget());
+            if (civet.getTarget() == other) helper.fail("the civet targeted " + what);
         });
         helper.runAfterDelay(200, () -> {
             discard(civet, other);

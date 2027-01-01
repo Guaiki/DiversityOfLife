@@ -4,8 +4,8 @@ import com.evirapo.diversityofcritters.common.block.DOCBlocks;
 import com.evirapo.diversityofcritters.common.block.entity.CorpseBlockEntity;
 import com.evirapo.diversityofcritters.common.config.DOCServerConfig;
 import com.evirapo.diversityofcritters.misc.tags.DoCTags;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -24,9 +24,8 @@ public final class CorpseDebugCommand {
         return category.location().getPath().replace("category/", "");
     }
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("doc_corpse")
-                .requires(source -> source.hasPermission(2))
+    static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("corpse")
                 .then(Commands.argument("category", StringArgumentType.word())
                         .suggests((context, builder) -> SharedSuggestionProvider.suggest(
                                 DoCTags.EntityTypes.CATEGORIES.stream().map(CorpseDebugCommand::shortName), builder))
@@ -52,6 +51,6 @@ public final class CorpseDebugCommand {
                             source.sendSuccess(() -> Component.literal("Placed a " + name + " corpse with "
                                     + portions + " portions; it rots in " + rot + " s."), true);
                             return 1;
-                        })));
+                        }));
     }
 }

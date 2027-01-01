@@ -11,7 +11,6 @@ import com.evirapo.diversityofcritters.common.spawn.SpawnBonusFormula;
 import com.evirapo.diversityofcritters.common.spawn.SpawnCheckResult;
 import com.evirapo.diversityofcritters.common.spawn.SpawnRuleEngine;
 import com.evirapo.diversityofcritters.common.spawn.WildPopulation;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -40,10 +39,8 @@ public class SpawnDebugCommand {
             (ctx, builder) -> SharedSuggestionProvider.suggest(
                     java.util.Arrays.stream(DOCSpecies.values()).map(DOCSpecies::key).toList(), builder);
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("doc_spawn")
-                .requires(source -> source.hasPermission(2))
-
+    static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("spawn")
                 .executes(ctx -> summary(ctx.getSource()))
 
                 .then(Commands.literal("here")
@@ -148,8 +145,7 @@ public class SpawnDebugCommand {
                         .then(Commands.argument("species", StringArgumentType.word())
                                 .suggests(SPECIES_SUGGESTIONS)
                                 .then(Commands.literal("confirm")
-                                        .executes(ctx -> reset(ctx.getSource(), requireSpecies(ctx))))))
-        );
+                                        .executes(ctx -> reset(ctx.getSource(), requireSpecies(ctx))))));
     }
 
     // -----------------------------------------------------------------------
@@ -358,8 +354,8 @@ public class SpawnDebugCommand {
         send(source, "§a" + species.key() + " set to maximum spawn.");
         send(source, "  §7chance: §f100%§7 (override)   population: §f" + cap);
         send(source, "  §7Biome, Y, light, ground and density filters still apply.");
-        send(source, "  §7Undo with: §f/doc_spawn chance " + species.key() + " clear");
-        send(source, "  §7The population is persistent — put it back with: §f/doc_spawn reset "
+        send(source, "  §7Undo with: §f/doc spawn chance " + species.key() + " clear");
+        send(source, "  §7The population is persistent — put it back with: §f/doc spawn reset "
                 + species.key() + " confirm");
 
         return 1;
@@ -398,7 +394,7 @@ public class SpawnDebugCommand {
     private static int why(CommandSourceStack source, DOCSpecies species) {
         if (!SpawnRuleEngine.isTracing(species)) {
             source.sendFailure(Component.literal(
-                    "Trace is off for " + species.key() + ". Enable it with: /doc_spawn trace "
+                    "Trace is off for " + species.key() + ". Enable it with: /doc spawn trace "
                             + species.key() + " true"));
             return 0;
         }
@@ -428,7 +424,7 @@ public class SpawnDebugCommand {
         SpawnRuleEngine.setTracing(species, enabled);
         send(source, "Trace for " + species.key() + " is now " + (enabled ? "§aON" : "§cOFF"));
         if (enabled) {
-            send(source, "§7Read it back with: /doc_spawn why " + species.key());
+            send(source, "§7Read it back with: /doc spawn why " + species.key());
         }
         return 1;
     }

@@ -230,7 +230,7 @@ public class SquirrelEntity extends DiverseCritter {
                 this.setMaxUpStep(desiredStep);
             }
 
-            if (this.isNewborn() && this.getHunger() < 3000) {
+            if (this.needsNursing()) {
                 if (!this.isCrying()) {
                     this.setCrying(true);
                     this.playSound(SoundEvents.FOX_SCREECH, 0.4F, 2.0F);

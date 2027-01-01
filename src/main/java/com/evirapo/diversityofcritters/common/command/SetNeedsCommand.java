@@ -1,8 +1,8 @@
 package com.evirapo.diversityofcritters.common.command;
 
 import com.evirapo.diversityofcritters.common.entity.custom.base.DiverseCritter;
-import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -13,50 +13,17 @@ import java.util.List;
 
 public class SetNeedsCommand {
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("doc_hunger")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.argument("value", IntegerArgumentType.integer(0))
-                        .executes(context -> setStat(
-                                context.getSource(),
-                                IntegerArgumentType.getInteger(context, "value"),
-                                "hunger"
-                        ))
-                )
-        );
+    private static final List<String> NEEDS = List.of("hunger", "thirst", "enrichment", "hygiene");
 
-        dispatcher.register(Commands.literal("doc_thirst")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.argument("value", IntegerArgumentType.integer(0))
-                        .executes(context -> setStat(
-                                context.getSource(),
-                                IntegerArgumentType.getInteger(context, "value"),
-                                "thirst"
-                        ))
-                )
-        );
-
-        dispatcher.register(Commands.literal("doc_enrichment")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.argument("value", IntegerArgumentType.integer(0))
-                        .executes(context -> setStat(
-                                context.getSource(),
-                                IntegerArgumentType.getInteger(context, "value"),
-                                "enrichment"
-                        ))
-                )
-        );
-
-        dispatcher.register(Commands.literal("doc_hygiene")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.argument("value", IntegerArgumentType.integer(0))
-                        .executes(context -> setStat(
-                                context.getSource(),
-                                IntegerArgumentType.getInteger(context, "value"),
-                                "hygiene"
-                        ))
-                )
-        );
+    static LiteralArgumentBuilder<CommandSourceStack> node() {
+        LiteralArgumentBuilder<CommandSourceStack> node = Commands.literal("needs");
+        for (String need : NEEDS) {
+            node.then(Commands.literal(need)
+                    .then(Commands.argument("value", IntegerArgumentType.integer(0))
+                            .executes(context -> setStat(context.getSource(),
+                                    IntegerArgumentType.getInteger(context, "value"), need))));
+        }
+        return node;
     }
 
     private static int setStat(CommandSourceStack source, int value, String statName) {

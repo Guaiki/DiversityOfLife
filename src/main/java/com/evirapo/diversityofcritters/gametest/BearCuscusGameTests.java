@@ -58,6 +58,8 @@ public final class BearCuscusGameTests {
                 boolean edge = x == 1 || x == 10 || z == 1 || z == 10;
                 helper.setBlock(x, 3, z, edge ? Blocks.STONE : Blocks.AIR);
                 helper.setBlock(x, 4, z, edge ? Blocks.STONE : Blocks.AIR);
+                for (int y = 5; y <= 7 && edge; y++) helper.setBlock(x, y, z, Blocks.BARRIER);
+                helper.setBlock(x, 8, z, Blocks.BARRIER);
             }
         }
     }

@@ -1,19 +1,24 @@
 package com.evirapo.diversityofcritters.common.entity.ai;
 
 import com.evirapo.diversityofcritters.common.entity.custom.base.DiverseCritter;
+import com.evirapo.diversityofcritters.common.entity.util.Reachability;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 public class FindCryingBabyGoal extends Goal {
     private final DiverseCritter parent;
     private final double speedModifier;
     private final double searchRange;
+    private final Reachability.Unreachable unreachable = new Reachability.Unreachable();
     private DiverseCritter targetBaby;
     private int feedTimer;
 
@@ -39,22 +44,35 @@ public class FindCryingBabyGoal extends Goal {
                 entity -> entity.getType() == parent.getType() && entity.isNewborn());
 
         boolean hasWard = false;
-        DiverseCritter ownCryingChild = null;
-        DiverseCritter cryingOrphan = null;
+        List<DiverseCritter> ownCryingChildren = new ArrayList<>();
+        List<DiverseCritter> cryingOrphans = new ArrayList<>();
 
         for (DiverseCritter baby : newborns) {
             if (parent.getUUID().equals(baby.getCaregiver())) {
                 hasWard = true;
-                if (baby.isCrying() && ownCryingChild == null) ownCryingChild = baby;
-            } else if (baby.isOrphan() && baby.isCrying() && cryingOrphan == null
+                if (baby.isCrying()) ownCryingChildren.add(baby);
+            } else if (baby.isOrphan() && baby.isCrying()
                     && parent.distanceTo(baby) <= this.searchRange) {
-                cryingOrphan = baby;
+                cryingOrphans.add(baby);
             }
         }
 
-        this.targetBaby = ownCryingChild != null ? ownCryingChild
-                : (hasWard ? null : cryingOrphan);
+        this.targetBaby = nearestReachable(hasWard ? ownCryingChildren : cryingOrphans);
         return this.targetBaby != null;
+    }
+
+    private DiverseCritter nearestReachable(List<DiverseCritter> babies) {
+        if (babies.isEmpty()) return null;
+        BlockPos pos = Reachability.nearestReachable(parent, babies.stream().map(DiverseCritter::blockPosition).toList(),
+                Function.identity(), 1, pathRange(), unreachable);
+        for (DiverseCritter baby : babies) {
+            if (baby.blockPosition().equals(pos)) return baby;
+        }
+        return null;
+    }
+
+    private float pathRange() {
+        return (float) this.searchRange * 2.0F;
     }
 
     @Override
@@ -96,8 +114,10 @@ public class FindCryingBabyGoal extends Goal {
             }
         } else {
             this.feedTimer = 0;
-            if (this.parent.getNavigation().isDone()) {
-                this.parent.getNavigation().moveTo(this.targetBaby, this.speedModifier);
+            if (this.parent.getNavigation().isDone()
+                    && Reachability.repath(parent, targetBaby.blockPosition(), 1, pathRange(), this.speedModifier)
+                    == Reachability.Repath.UNREACHABLE) {
+                this.targetBaby = null;
             }
         }
     }

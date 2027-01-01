@@ -2,7 +2,7 @@ package com.evirapo.diversityofcritters.common.command;
 
 import com.evirapo.diversityofcritters.common.config.DOCServerConfig;
 import com.evirapo.diversityofcritters.common.spawn.LivestockRules;
-import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -19,9 +19,8 @@ public final class LivestockDebugCommand {
     private LivestockDebugCommand() {
     }
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("doc_livestock")
-                .requires(source -> source.hasPermission(2))
+    static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("livestock")
                 .executes(context -> {
                     CommandSourceStack source = context.getSource();
                     BlockPos pos = BlockPos.containing(source.getPosition());
@@ -38,6 +37,6 @@ public final class LivestockDebugCommand {
                     String text = out.toString();
                     source.sendSuccess(() -> Component.literal(text), false);
                     return 1;
-                }));
+                });
     }
 }

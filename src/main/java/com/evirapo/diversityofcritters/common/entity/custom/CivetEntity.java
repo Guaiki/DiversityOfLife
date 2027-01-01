@@ -383,7 +383,7 @@ public class CivetEntity extends DiverseCritter
                 this.setMaxUpStep(desiredStep);
             }
 
-            if (this.isNewborn() && this.getHunger() < 3000) {
+            if (this.needsNursing()) {
                 if (!this.isCrying()) {
                     this.setCrying(true);
                     this.playSound(SoundEvents.FOX_SCREECH, 0.5F, 2.0F);

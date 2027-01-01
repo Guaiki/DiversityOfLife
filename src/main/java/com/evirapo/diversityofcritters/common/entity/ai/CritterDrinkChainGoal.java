@@ -16,13 +16,20 @@ import org.jetbrains.annotations.Nullable;
 
 public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
 
-    private static final double MAX_DRINK_DIST_SQ = 1.2D;
+    private static final float STAND_REACH = 0.3F;
+    private static final double ON_THE_BANK = 0.6D;
+    private static final double EDGE_GAP = 0.05D;
+    private static final double WALK_SPEED = 1.2D;
+    private static final double LAST_STRETCH_SPEED = 0.6D;
+    private static final int LAST_STRETCH_TICKS = 60;
+    private static final double BLOCKED_REACH = 2.0D;
     private static final Direction[] HORIZONTALS = {
             Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST
     };
 
     private @Nullable BlockPos waterPos;
     private @Nullable BlockPos standPos;
+    private int lastStretchTicks;
 
     private static final int HOLE_SCAN_RETRY_TICKS = 160;
     private long nextHoleScanTick;
@@ -32,7 +39,7 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
         repeat(2, 3);
         chance(0.3F);
         cooldown(100, 200);
-        approach((float) Math.sqrt(MAX_DRINK_DIST_SQ), 1.2D);
+        approach(STAND_REACH, WALK_SPEED);
     }
 
     @Override
@@ -41,6 +48,8 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
         this.waterPos = findWater();
         this.standPos = this.waterPos == null ? null : landNextTo(this.waterPos);
         if (this.standPos == null) return false;
+        this.lastStretchTicks = 0;
+        approach(STAND_REACH, WALK_SPEED);
         Path path = mob.getNavigation().createPath(this.standPos, 0);
         return path != null && path.canReach();
     }
@@ -52,12 +61,17 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
 
     @Override
     protected @Nullable Vec3 approachTarget() {
-        return this.standPos == null ? null : Vec3.atBottomCenterOf(this.standPos);
+        BlockPos target = this.lastStretchTicks > 0 ? this.waterPos : this.standPos;
+        return target == null ? null : Vec3.atBottomCenterOf(target);
     }
 
     @Override
     protected void tickActivity() {
-        if (this.waterPos == null || phase() == Phase.APPROACH) return;
+        if (this.waterPos == null) return;
+        if (phase() == Phase.APPROACH) {
+            this.walkToTheEdge();
+            return;
+        }
         double dx = this.waterPos.getX() + 0.5D - mob.getX();
         double dz = this.waterPos.getZ() + 0.5D - mob.getZ();
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
@@ -65,6 +79,19 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
         mob.yHeadRot = yaw;
         mob.yBodyRot = yaw;
         mob.getLookControl().setLookAt(this.waterPos.getX() + 0.5D, mob.getEyeY(), this.waterPos.getZ() + 0.5D);
+    }
+
+    private void walkToTheEdge() {
+        if (this.lastStretchTicks == 0) {
+            if (this.standPos == null
+                    || mob.position().distanceTo(Vec3.atBottomCenterOf(this.standPos)) > ON_THE_BANK) return;
+            mob.getNavigation().moveTo(this.waterPos.getX() + 0.5D, this.waterPos.getY(),
+                    this.waterPos.getZ() + 0.5D, LAST_STRETCH_SPEED);
+        }
+        this.lastStretchTicks++;
+        double reach = this.lastStretchTicks > LAST_STRETCH_TICKS
+                ? BLOCKED_REACH : 0.5D + mob.getBbWidth() / 2.0D + EDGE_GAP;
+        approach((float) Math.hypot(reach, mob.getY() - this.waterPos.getY()), LAST_STRETCH_SPEED);
     }
 
     @Override
@@ -82,6 +109,8 @@ public class CritterDrinkChainGoal extends PhasedActivityGoal<DiverseCritter> {
 
     @Override
     protected void onActivityDone(boolean interrupted) {
+        if (interrupted) cooldown(10, 20);
+        else cooldown(100, 200);
         mob.setIsDrinking(false);
         mob.setDrinkPos(null);
         this.waterPos = null;

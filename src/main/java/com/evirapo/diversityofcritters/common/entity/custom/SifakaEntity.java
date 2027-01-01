@@ -341,7 +341,7 @@ public class SifakaEntity extends DiverseCritter {
                 this.setMaxUpStep(desiredStep);
             }
 
-            if (this.isNewborn() && this.getHunger() < 3000) {
+            if (this.needsNursing()) {
                 if (!this.isCrying()) {
                     this.setCrying(true);
                     this.playSound(SoundEvents.FOX_SCREECH, 0.5F, 2.0F);
@@ -432,7 +432,9 @@ public class SifakaEntity extends DiverseCritter {
         }
         double dx = this.getX() - this.xo;
         double dz = this.getZ() - this.zo;
-        boolean moving = (dx * dx + dz * dz) > 0.0004;
+        double yaw = Math.toRadians(this.getYRot());
+        boolean moving = this.zza > 0.0F && dx * dx + dz * dz > 0.0004
+                && -Math.sin(yaw) * dx + Math.cos(yaw) * dz > 0.0D;
         if (!moving) {
             this.walkHopTick = 0;
             return;

@@ -31,6 +31,9 @@ public final class AwakeWhileHungryGameTests {
             for (int z = 1; z <= 10; z++) {
                 helper.setBlock(x, 1, z, Blocks.STONE);
                 helper.setBlock(x, 2, z, Blocks.STONE);
+                boolean edge = x == 1 || x == 10 || z == 1 || z == 10;
+                for (int y = 3; y <= 7 && edge; y++) helper.setBlock(x, y, z, Blocks.BARRIER);
+                helper.setBlock(x, 8, z, Blocks.BARRIER);
             }
         }
     }

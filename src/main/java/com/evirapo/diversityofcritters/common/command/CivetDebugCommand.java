@@ -1,8 +1,6 @@
 package com.evirapo.diversityofcritters.common.command;
 
 import com.evirapo.diversityofcritters.common.entity.ai.FindFoodBowlGoal;
-import com.evirapo.diversityofcritters.common.entity.ai.mantle.MantleController;
-import com.evirapo.diversityofcritters.common.locomotion.LedgeSample;
 import com.evirapo.diversityofcritters.common.entity.custom.CivetEntity;
 import com.evirapo.diversityofcritters.common.entity.custom.base.DiverseCritter;
 import com.evirapo.diversityofcritters.common.entity.util.CritterClaims;
@@ -10,8 +8,7 @@ import net.darkblade.deluxelib.entity.ai.goal.PhasedActivityGoal;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -23,43 +20,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 public class CivetDebugCommand {
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        var mantle = Commands.literal("mantle")
-                .executes(context -> mantle(context.getSource(), null));
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-            mantle.then(Commands.literal(direction.getName())
-                    .executes(context -> mantle(context.getSource(), direction)));
-        }
-        var mantleSpeed = Commands.literal("mantle_speed")
-                .executes(context -> mantleSpeed(context.getSource()))
-                .then(Commands.argument("speed", FloatArgumentType.floatArg(
-                                MantleController.MIN_TIME_SCALE, MantleController.MAX_TIME_SCALE))
-                        .executes(context -> setMantleSpeed(context.getSource(),
-                                FloatArgumentType.getFloat(context, "speed"))));
-        dispatcher.register(Commands.literal("civet_debug")
-                .requires(source -> source.hasPermission(2))
-                .executes(context -> run(context.getSource()))
-                .then(mantle)
-                .then(mantleSpeed)
-        );
-    }
-
-    private static int mantleSpeed(CommandSourceStack source) {
-        send(source, String.format(Locale.ROOT, "§a[CivetDebug] Mantle speed %.2f (1 = normal, down to %.2f)",
-                MantleController.debugTimeScale(), MantleController.MIN_TIME_SCALE));
-        return 1;
-    }
-
-    private static int setMantleSpeed(CommandSourceStack source, float speed) {
-        final float set = MantleController.setDebugTimeScale(speed);
-        send(source, String.format(Locale.ROOT,
-                "§a[CivetDebug] Mantle speed %.2f: applies to mantles that start from now on", set));
-        return 1;
+    static LiteralArgumentBuilder<CommandSourceStack> node() {
+        return Commands.literal("civet")
+                .executes(context -> run(context.getSource()));
     }
 
     private static List<CivetEntity> civetsInRange(CommandSourceStack source) {
@@ -86,54 +53,6 @@ public class CivetDebugCommand {
                 .orElse(civets.get(0));
     }
 
-    private static int mantle(CommandSourceStack source, Direction direction) {
-        Vec3 pos = source.getPosition();
-        DiverseCritter civet = source.getLevel().getEntitiesOfClass(DiverseCritter.class,
-                        new AABB(pos.x - 10, pos.y - 10, pos.z - 10, pos.x + 10, pos.y + 10, pos.z + 10),
-                        critter -> critter.mantle() != null)
-                .stream()
-                .min((a, b) -> Double.compare(a.distanceToSqr(pos), b.distanceToSqr(pos)))
-                .orElse(null);
-        if (civet == null) {
-            source.sendFailure(Component.literal("[CivetDebug] No critter that can mantle within 10 blocks."));
-            return 0;
-        }
-        MantleController mantle = civet.mantle();
-        if (mantle.isActive()) {
-            source.sendFailure(Component.literal("[CivetDebug] Already mantling."));
-            return 0;
-        }
-
-        float yaw = direction != null ? direction.toYRot() : civet.getYRot();
-        if (direction != null) {
-            civet.setYRot(yaw);
-            civet.setYBodyRot(yaw);
-            civet.setYHeadRot(yaw);
-        }
-        civet.getNavigation().stop();
-
-        if (mantle.tryStart(yaw, false)) {
-            LedgeSample s = mantle.lastSample();
-            send(source, String.format(Locale.ROOT, "§a[CivetDebug] Mantling %s: lip +%.2f, confidence %.2f",
-                    s.facing.getName(), s.lipHeight, s.confidence));
-            return 1;
-        }
-
-        LedgeSample s = mantle.lastSample();
-        String why;
-        if (!civet.onGround() || civet.hurtTime > 0 || civet.isInWaterOrBubble() || civet.isLocomotionSuspended()) {
-            why = "not standing free (onGround=" + civet.onGround() + ", busy=" + civet.isLocomotionSuspended() + ")";
-        } else if (!s.found) {
-            why = "no ledge: " + s.reason + (s.hasWall() ? String.format(Locale.ROOT, " (lip +%.2f)", s.lipHeight) : "");
-        } else if (s.continuesUp) {
-            why = "the wall carries on up: that is a climb";
-        } else {
-            why = String.format(Locale.ROOT, "confidence %.2f below %.2f", s.confidence, mantle.profile().minConfidence);
-        }
-        source.sendFailure(Component.literal("[CivetDebug] No mantle: " + why));
-        return 0;
-    }
-
     private static int run(CommandSourceStack source) {
         CivetEntity civet = nearest(source);
         if (civet == null) return 0;
@@ -142,9 +61,6 @@ public class CivetDebugCommand {
 
         send(source, "§e=== CIVET DEBUG [" + civet.getId() + "] ===");
 
-        // -----------------------------------------------------------------------
-        // POSITION & PHYSICS
-        // -----------------------------------------------------------------------
         send(source, "§bPOS: " + fmt(civet.getX()) + " " + fmt(civet.getY()) + " " + fmt(civet.getZ()));
         Vec3 vel = civet.getDeltaMovement();
         send(source, "§bVEL: dx=" + fmt(vel.x) + " dy=" + fmt(vel.y) + " dz=" + fmt(vel.z));
@@ -156,9 +72,6 @@ public class CivetDebugCommand {
         String belowBlock = source.getLevel().getBlockState(below).getBlock().getDescriptionId();
         send(source, "§bblockBelow: " + belowBlock + " @ " + below);
 
-        // -----------------------------------------------------------------------
-        // CLIMB STATE
-        // -----------------------------------------------------------------------
         send(source, "§dclimbState: " + climbStateName(civet.getClimbState())
                 + "  isClimbing=" + civet.isClimbing()
                 + "  isClimbingDown=" + civet.isClimbingDown()
@@ -193,9 +106,6 @@ public class CivetDebugCommand {
                 .is(com.evirapo.diversityofcritters.misc.tags.DoCTags.Blocks.CIVET_CLIMBABLE);
         send(source, "§dblockDirectlyBelow climbable=" + belowIsClimbable + " @ " + directBelow);
 
-        // -----------------------------------------------------------------------
-        // NAVIGATION
-        // -----------------------------------------------------------------------
         Path path = civet.getNavigation().getPath();
         send(source, "§anav.isDone=" + civet.getNavigation().isDone()
                 + "  canUpdate(sim)=" + (civet.isClimbing() || civet.onGround()));
@@ -223,9 +133,6 @@ public class CivetDebugCommand {
             if (end != null) send(source, "§aTARGET: (" + end.x + "," + end.y + "," + end.z + ")");
         }
 
-        // -----------------------------------------------------------------------
-        // GOALS
-        // -----------------------------------------------------------------------
         send(source, "§6Active goals:");
         civet.goalSelector.getRunningGoals().limit(5).forEach(goal -> {
             String extra = "";
